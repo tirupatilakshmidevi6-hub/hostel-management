@@ -1,0 +1,761 @@
+{
+  "common": {
+    "appName": "Hostel Manager",
+    "language": "Language",
+    "loading": "Loading",
+    "somethingWrong": "Something went wrong",
+    "tryAgain": "Try again",
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "delete": "Delete",
+    "approve": "Approve",
+    "block": "Block",
+    "unblock": "Unblock",
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "moreActions": "More actions",
+    "filter": "Filter",
+    "search": "Search",
+    "all": "All",
+    "viewAll": "View all",
+    "optional": "Optional",
+    "tenDigits": "10 digits",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "email": "Email",
+    "roomNo": "Room {{room}}",
+    "joined": "Joined {{date}}",
+    "typeToConfirm": "Type \"{{text}}\" to confirm",
+    "roles": {
+      "owner": "Owner",
+      "superadmin": "Super Admin"
+    },
+    "actions": {
+      "recordPayment": "Record payment",
+      "generateRent": "Generate rent"
+    },
+    "paymentStatus": {
+      "paid": "Paid",
+      "partial": "Partial",
+      "pending": "Pending",
+      "notGenerated": "Not generated"
+    },
+    "residentStatus": {
+      "active": "Active",
+      "left": "Left"
+    },
+    "accountStatus": {
+      "approved": "Approved",
+      "pending": "Waiting for approval",
+      "blocked": "Blocked"
+    },
+    "money": {
+      "due": "Due",
+      "collected": "Collected",
+      "balance": "Balance",
+      "paid": "Paid",
+      "amountDue": "{{amount}} due"
+    },
+    "modes": {
+      "cash": "Cash",
+      "upi": "UPI",
+      "bank": "Bank"
+    },
+    "month": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "change": "Month: {{month}}. Change month"
+    },
+    "duration": {
+      "today": "Today",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years"
+    },
+    "hostel": {
+      "name": "Hostel name",
+      "address": "Address",
+      "city": "City",
+      "phone": "Hostel phone"
+    }
+  },
+  "auth": {
+    "hero": {
+      "title": "Run your PG without the paperwork.",
+      "text": "Rooms, residents and monthly rent, all in one simple place.",
+      "point1": "See vacant beds at a glance",
+      "point2": "Track who has paid this month",
+      "point3": "Works on your phone"
+    },
+    "password": "Password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "confirmNewPassword": "Confirm new password",
+    "passwordHint": "At least 8 characters, with 1 letter and 1 number.",
+    "passwordsDontMatch": "Passwords do not match.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "emailPlaceholder": "you@example.com",
+    "backToLogin": "Back to login",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Log in to manage your hostel",
+      "emailRequired": "Enter your email.",
+      "passwordRequired": "Enter your password.",
+      "forgot": "Forgot password?",
+      "submit": "Log in",
+      "newOwner": "New owner?",
+      "createAccount": "Create an account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Sign up as a hostel owner",
+      "confirmRequired": "Enter the password again.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?"
+    },
+    "forgot": {
+      "title": "Forgot password?",
+      "subtitle": "Enter your email and we will send you a reset link",
+      "submit": "Send reset link",
+      "sent": "If an account exists for this email, you will get a link to set a new password."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "invalidTitle": "Reset link not valid",
+      "invalidText": "This reset link is invalid or has expired.",
+      "requestAgain": "Please ask for a new one.",
+      "newLink": "Get a new link",
+      "submit": "Update password",
+      "done": "Password updated. Please log in with your new password."
+    },
+    "verify": {
+      "title": "Verify your email",
+      "alert": "Check your email to verify your account.",
+      "sentTo": "We sent a link to <b>{{email}}</b>. Open it to verify your account, then log in.",
+      "sentToYou": "We sent a link to your email. Open it to verify your account, then log in.",
+      "help": "Did not get it? Check your spam folder. After you verify, the admin must approve your account.",
+      "goToLogin": "Go to login"
+    },
+    "pending": {
+      "title": "Waiting for approval",
+      "alert": "Your account is waiting for admin approval.",
+      "text": "Hi {{name}}, your email is verified. The admin will check your account soon. You can use the app once it is approved.",
+      "help": "After approval, refresh this page or log in again."
+    },
+    "blocked": {
+      "title": "Account blocked",
+      "alert": "Your account is blocked.",
+      "text": "You cannot use the app right now. Please contact the admin."
+    },
+    "createHostel": {
+      "title": "Create your hostel",
+      "subtitle": "Welcome {{name}}! Your account is approved. Add your hostel details to start.",
+      "submit": "Create hostel",
+      "created": "Hostel created. Default rules were added."
+    }
+  },
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "rooms": "Rooms",
+    "residents": "Residents",
+    "payments": "Payments",
+    "rules": "Rules",
+    "profile": "Profile",
+    "hostels": "Hostels",
+    "owners": "Owners",
+    "logout": "Logout",
+    "backToAdmin": "Back to Admin",
+    "loadingHostel": "Loading hostel...",
+    "mainMenu": "Main menu"
+  },
+  "nav": {
+    "home": "Home"
+  },
+  "dashboard": {
+    "stats": {
+      "beds": "Total beds",
+      "occupied": "Occupied",
+      "residents": "Residents"
+    },
+    "collectedPct": "{{pct}}% collected",
+    "collectedLabel": "Rent collected this month",
+    "pendingTitle": "Rent due",
+    "goToPayments": "Go to Payments",
+    "record": "Record",
+    "occupancy": {
+      "title": "Occupancy",
+      "pct": "{{pct}}% beds occupied",
+      "occupied": "{{filled}} of {{total}} beds occupied",
+      "vacant_one": "{{count}} bed vacant",
+      "vacant_other": "{{count}} beds vacant"
+    },
+    "actions": {
+      "title": "Quick actions",
+      "addResident": "Add resident"
+    },
+    "picker": {
+      "subtitle": "Choose who paid"
+    },
+    "rentDue": {
+      "notGenerated": "Rent is not generated for this month yet."
+    },
+    "recent": {
+      "title": "Recent payments",
+      "empty": "No payments this month yet."
+    },
+    "vacant": {
+      "title": "Vacant beds",
+      "empty": "All beds are occupied."
+    },
+    "history": {
+      "title": "Last 6 months",
+      "empty": "No rent data yet."
+    }
+  },
+  "collection": {
+    "title": "Rent collection",
+    "collected": "Collected",
+    "ofDue": "of {{amount}} due",
+    "pct": "{{pct}}% collected",
+    "rentDue_one": "Rent due {{amount}} · {{count}} person",
+    "rentDue_other": "Rent due {{amount}} · {{count}} people",
+    "allPaid": "Everyone has paid 🎉",
+    "notGenerated": "Rent not generated for {{month}}",
+    "notGeneratedText": "Generate rent to start tracking who has paid this month."
+  },
+  "rooms": {
+    "title": "Rooms",
+    "add": "Add room",
+    "search": "Search room number",
+    "deleteConfirm": "Delete room {{room}}?",
+    "filters": {
+      "label": "Filter rooms",
+      "all": "All rooms",
+      "vacant": "Vacant",
+      "full": "Full",
+      "rentDue": "Rent due"
+    },
+    "stats": {
+      "rooms": "Rooms",
+      "beds": "Beds",
+      "occupied": "Occupied",
+      "vacant": "Vacant"
+    },
+    "empty": {
+      "title": "No rooms yet",
+      "text": "Add your first room, then add residents to it."
+    },
+    "noMatch": {
+      "title": "No rooms found",
+      "text": "Try another filter or search."
+    },
+    "card": {
+      "floor": "Floor {{floor}}",
+      "noFloor": "No floor",
+      "sharing": "{{count}} sharing",
+      "perBed": "/ bed",
+      "occupied": "{{filled}} of {{total}} occupied",
+      "bedsFilled": "{{filled}} of {{total}} beds occupied",
+      "bedsLabel": "Beds occupied",
+      "vacant": "{{count}} vacant",
+      "full": "Full",
+      "actions": "Actions for room {{room}}"
+    },
+    "rent": {
+      "allPaid": "Rent: all paid",
+      "somePaid": "Rent: {{paid}} of {{total}} paid",
+      "notGenerated": "Rent not generated"
+    },
+    "form": {
+      "editTitle": "Edit room {{room}}",
+      "roomNo": "Room number",
+      "floor": "Floor",
+      "sharing": "Sharing (beds)",
+      "rentPerBed": "Rent per bed (₹)"
+    },
+    "toast": {
+      "added": "Room {{room}} added.",
+      "updated": "Room {{room}} updated.",
+      "deleted": "Room {{room}} deleted."
+    }
+  },
+  "roomDetail": {
+    "roommates": "Residents · {{month}}",
+    "emptyBed": "Vacant bed",
+    "notGenerated": "Rent not generated for this month. Generate it on the Payments page.",
+    "generateFirst": "Generate rent for this month first",
+    "viewProfile": "View profile"
+  },
+  "residents": {
+    "title": "Residents",
+    "add": "Add resident",
+    "subtitle": "{{active}} active · {{left}} left",
+    "search": "Search name or phone",
+    "filterStatus": "Filter by status",
+    "filterRoom": "Filter by room",
+    "noRoom": "No room",
+    "noMatch": "No residents found",
+    "movedOut": "Moved out",
+    "actionsFor": "Actions for {{name}}",
+    "monthRent": "{{month}} rent",
+    "joinedFor": "Joined {{joined}} · {{duration}}",
+    "joinedLeft": "Joined {{joined}} · Left {{left}}",
+    "empty": {
+      "title": "No residents yet",
+      "text": "Add your first resident and choose a room."
+    },
+    "form": {
+      "editTitle": "Edit {{name}}",
+      "personal": "Personal details",
+      "stay": "Stay details",
+      "name": "Full name",
+      "emergency": "Emergency contact",
+      "emergencyPlaceholder": "10 digits (optional)",
+      "room": "Room",
+      "selectRoom": "Choose a room",
+      "chooseRoom": "Choose a room.",
+      "roomCurrent": "{{room}} · current room",
+      "roomFull": "{{room}} · Full",
+      "roomFree_one": "{{room}} · {{count}} bed vacant",
+      "roomFree_other": "{{room}} · {{count}} beds vacant",
+      "joinDate": "Join date",
+      "monthlyRent": "Monthly rent (₹)",
+      "monthlyRentHint": "Filled from the room. You can change it.",
+      "deposit": "Deposit (₹)"
+    },
+    "leave": {
+      "title": "{{name}} moved out",
+      "text": "Status becomes \"Left\" and the bed in room {{room}} becomes vacant. Payment history is kept.",
+      "date": "Leave date",
+      "dateRequired": "Choose the leave date.",
+      "confirm": "Moved out",
+      "saved": "{{name}} moved out. The bed is now vacant."
+    },
+    "toast": {
+      "added": "{{name}} added.",
+      "updated": "{{name}} updated."
+    }
+  },
+  "residentProfile": {
+    "monthlyRent": "Monthly rent",
+    "deposit": "Deposit",
+    "totalPaid": "Total paid (all time)",
+    "totalBalance": "Total balance",
+    "paidOn": "Paid on {{date}}",
+    "notPaidYet": "Not paid yet",
+    "noPayments": {
+      "title": "No payments yet",
+      "text": "Rent entries show here after you generate rent on the Payments page."
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "generateNew": "Generate for new residents",
+    "generated_one": "Rent generated for {{count}} resident.",
+    "generated_other": "Rent generated for {{count}} residents.",
+    "nothingToGenerate": "Nothing new. Rent is already generated for all residents this month.",
+    "search": "Search name or room",
+    "noMatch": "No payments found",
+    "notGenerated": {
+      "title": "Rent not generated for {{month}}",
+      "text": "This adds a rent entry for every active resident for this month. Residents who already have one are skipped."
+    },
+    "record": {
+      "subtitle": "{{name}} · Room {{room}}",
+      "paidOn": "Paid on",
+      "mode": "Payment mode",
+      "note": "Note",
+      "save": "Save and create receipt",
+      "amountInvalid": "Enter an amount more than 0.",
+      "dateRequired": "Choose the date it was paid.",
+      "saved": "Receipt {{number}} saved for {{name}}.",
+      "alreadyPaid": "Already paid",
+      "fullyPaid": "This month is fully paid. Nothing to collect.",
+      "amountNow": "Amount received now (₹)",
+      "fullBalance": "Full balance",
+      "receiptNo": "Receipt no",
+      "receiptNoHint": "Filled automatically. Change it only to match your receipt book.",
+      "reference": "Reference / UTR no"
+    },
+    "searchReceipt": "Search name, room or receipt no",
+    "openDetails": "Open payment details of {{name}}",
+    "tabs": {
+      "label": "Show payments",
+      "due": "Rent due",
+      "partial": "Partial",
+      "paid": "Paid",
+      "all": "All"
+    },
+    "card": {
+      "due": "{{amount}} due",
+      "paid": "Paid {{amount}}",
+      "paidSoFar": "{{amount}} paid so far"
+    },
+    "empty": {
+      "due": "Everyone has paid for {{month}} 🎉",
+      "partial": "No part payments.",
+      "paid": "No one has paid for {{month}} yet."
+    },
+    "detail": {
+      "month": "Month",
+      "lastPaid": "Last paid on",
+      "receipts": "Receipts",
+      "history": "Last 6 months"
+    }
+  },
+  "receipts": {
+    "none": "No receipts yet.",
+    "cancelled": "Cancelled",
+    "actionsFor": "Actions for receipt {{number}}",
+    "cancel": {
+      "action": "Cancel receipt",
+      "title": "Cancel receipt {{number}}?",
+      "text": "{{amount}} will not be counted any more. The receipt stays in the list, crossed out. This cannot be undone.",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. Wrong amount entered",
+      "reasonRequired": "Please enter a reason.",
+      "keep": "Keep receipt",
+      "done": "Receipt {{number}} cancelled."
+    }
+  },
+  "receipt": {
+    "title": "PAYMENT RECEIPT",
+    "no": "Receipt no",
+    "date": "Date",
+    "phone": "Phone: {{phone}}",
+    "receivedFrom": "Received from",
+    "for": "For",
+    "rentFor": "Rent for {{month}}",
+    "mode": "Payment mode",
+    "reference": "Ref: {{reference}}",
+    "amount": "Amount received",
+    "monthDue": "Month rent",
+    "paidTillNow": "Total paid till now",
+    "balance": "Balance",
+    "footer": "This is a computer generated receipt.",
+    "cancelledMark": "CANCELLED",
+    "cancelledBecause": "This receipt is cancelled. Reason: {{reason}}",
+    "share": "Share",
+    "download": "Download PDF",
+    "print": "Print",
+    "shareTitle": "Receipt {{number}}",
+    "downloaded": "Receipt PDF downloaded.",
+    "pdfFailed": "Could not make the PDF. Please try again."
+  },
+  "rules": {
+    "title": "Hostel rules",
+    "add": "Add rule",
+    "editTitle": "Edit rule",
+    "ruleTitle": "Title",
+    "description": "Description",
+    "deleteConfirm": "Delete rule \"{{title}}\"?",
+    "actionsFor": "Actions for rule {{number}}",
+    "empty": {
+      "title": "No rules yet",
+      "text": "Add the house rules your residents should follow."
+    },
+    "toast": {
+      "added": "Rule added.",
+      "updated": "Rule updated.",
+      "deleted": "Rule deleted."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "emailHint": "Email cannot be changed.",
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "currentRequired": "Enter your current password.",
+      "currentWrong": "Current password is wrong."
+    },
+    "toast": {
+      "detailsSaved": "Your details are saved.",
+      "hostelSaved": "Hostel details saved.",
+      "passwordChanged": "Password changed.",
+      "languageSaved": "Language changed to English."
+    },
+    "sections": {
+      "account": "Account",
+      "hostel": "Hostel",
+      "app": "App"
+    },
+    "receiptPrefix": "Receipt prefix",
+    "receiptPrefixHint": "Receipts look like {{example}}",
+    "version": "App version"
+  },
+  "pwa": {
+    "offline": {
+      "title": "You are offline.",
+      "text": "Check your internet connection.",
+      "still": "Still offline. Please check your internet."
+    },
+    "update": {
+      "text": "New version available",
+      "button": "Update"
+    },
+    "install": {
+      "title": "Install the app",
+      "text": "Open Hostel Manager from your home screen, like any other app.",
+      "iosTip": "On iPhone: tap Share, then \"Add to Home Screen\".",
+      "button": "Install app",
+      "done": "App installed."
+    }
+  },
+  "admin": {
+    "tryAnotherSearch": "Try another search.",
+    "hostelContents": "{{rooms}}, {{residents}} and {{payments}}",
+    "count": {
+      "rooms_one": "{{count}} room",
+      "rooms_other": "{{count}} rooms",
+      "residents_one": "{{count}} resident",
+      "residents_other": "{{count}} residents",
+      "payments_one": "{{count}} payment",
+      "payments_other": "{{count}} payments"
+    },
+    "manage": {
+      "managing": "Managing: <b>{{name}}</b>",
+      "owner": "Owner: {{name}}",
+      "exit": "Exit"
+    },
+    "dashboard": {
+      "title": "Admin dashboard",
+      "hostels": "Hostels",
+      "owners": "Owners",
+      "pending": "Waiting for approval",
+      "thisMonth": "This month, all hostels · {{month}}",
+      "goToHostels": "Go to Hostels",
+      "noPending": {
+        "title": "No one is waiting",
+        "text": "New owners who sign up will show here."
+      }
+    },
+    "hostels": {
+      "add": "Add hostel",
+      "search": "Search hostel, city or owner",
+      "noMatch": "No hostels found",
+      "noCity": "No city",
+      "manage": "Manage",
+      "manageName": "Manage {{name}}",
+      "collectedFor": "{{name}} rent collected",
+      "balance": "{{amount}} balance",
+      "bedsOccupied": "beds occupied",
+      "residents": "residents",
+      "empty": {
+        "title": "No hostels yet",
+        "text": "Owners create their hostel after approval, or you can add one for an owner."
+      }
+    },
+    "hostelForm": {
+      "editTitle": "Edit hostel",
+      "addSubtitle": "Default rules are added automatically.",
+      "noOwners": "Every owner already has a hostel. Add a new owner first on the Owners page.",
+      "owner": "Owner",
+      "ownerHint": "Only owners without a hostel are shown.",
+      "chooseOwner": "Choose an owner",
+      "loadingOwners": "Loading owners...",
+      "create": "Create hostel"
+    },
+    "owners": {
+      "add": "Add owner",
+      "search": "Search name or email",
+      "noMatch": "No owners found",
+      "you": "You",
+      "notCreated": "Not created",
+      "hostelNotCreated": "Hostel not created",
+      "signedUp": "Signed up {{date}}",
+      "filters": {
+        "all": "All",
+        "pending": "Waiting",
+        "approved": "Approved",
+        "blocked": "Blocked"
+      },
+      "table": {
+        "owner": "Owner",
+        "hostel": "Hostel",
+        "joined": "Joined",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "No owners yet",
+        "text": "Owners show here after they sign up."
+      }
+    },
+    "ownerForm": {
+      "editTitle": "Edit details",
+      "addSubtitle": "The owner can log in right away with this email and password.",
+      "emailHint": "This also changes their login email.",
+      "status": "Status"
+    },
+    "ownerDetail": {
+      "hostel": "Hostel",
+      "noAddress": "No address",
+      "manageHostel": "Manage hostel",
+      "created": "Created {{date}}",
+      "numbers": "Numbers · {{month}}",
+      "activeResidents_one": "{{count}} active resident",
+      "activeResidents_other": "{{count}} active residents",
+      "noHostel": {
+        "title": "No hostel yet",
+        "superadmin": "Super Admin accounts do not have their own hostel.",
+        "owner": "This owner has not created a hostel yet. You can create one for them."
+      }
+    },
+    "password": {
+      "title": "Set new password",
+      "text": "{{name}} will need this new password next time they log in. The old password stops working.",
+      "submit": "Set password"
+    },
+    "block": {
+      "title": "Block {{name}}?",
+      "text": "{{name}} cannot use the app until you unblock them. Their hostel data is kept."
+    },
+    "role": {
+      "makeOwner": "Make owner",
+      "makeSuperadmin": "Make Super Admin",
+      "toOwnerTitle": "Make {{name}} an owner?",
+      "toOwnerText": "{{name}} will lose access to the admin pages and will use the app as a normal owner.",
+      "toSuperadminTitle": "Make {{name}} a Super Admin?",
+      "toSuperadminText": "{{name}} will get full access to every hostel and every account, the same as you."
+    },
+    "deleteHostel": {
+      "title": "Delete hostel?",
+      "confirm": "Delete hostel",
+      "typeName": "Type the hostel name to confirm",
+      "text": "This deletes the hostel <b>{{name}}</b>, its rules, {{contents}}. This cannot be undone.",
+      "ownerKeeps": "The owner ({{name}}) keeps their login account."
+    },
+    "deleteOwner": {
+      "title": "Delete owner?",
+      "confirm": "Delete owner",
+      "typeEmail": "Type the owner's email to confirm",
+      "typeName": "Type the owner's name to confirm",
+      "text": "This deletes the login account of <b>{{name}}</b>. This cannot be undone.",
+      "textWithHostel": "This deletes the login account of <b>{{name}}</b> and their hostel <b>{{hostel}}</b> with {{contents}}. This cannot be undone."
+    },
+    "toast": {
+      "ownerCreated": "Owner {{name}} added.",
+      "detailsUpdated": "Details updated.",
+      "approved": "{{name}} is approved.",
+      "blocked": "{{name}} is blocked.",
+      "nowOwner": "{{name}} is now an owner.",
+      "nowSuperadmin": "{{name}} is now a Super Admin.",
+      "passwordSet": "New password set for {{name}}.",
+      "ownerDeleted": "{{name}} and all their hostel data were deleted.",
+      "hostelCreated": "Hostel \"{{name}}\" created. Default rules were added.",
+      "hostelUpdated": "Hostel details updated.",
+      "hostelDeleted": "Hostel \"{{name}}\" deleted.",
+      "actionFailed": "{{action}} failed: {{error}}"
+    }
+  },
+  "errors": {
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "NETWORK": "Cannot reach the server. Is the backend running?",
+    "SERVER_ERROR": "Something went wrong on the server. Please try again.",
+    "ENV_MISSING": "The app is not set up. Missing: {{names}}. On your PC: copy frontend\\.env.example to frontend\\.env, fill it in, and restart \"npm run dev\". On Vercel: add them in Project → Settings → Environment Variables, then redeploy.",
+    "BAD_REQUEST": "Something in the request is not valid.",
+    "NOT_FOUND": "Not found.",
+    "CONFLICT": "This already exists.",
+    "SERVICE_UNAVAILABLE": "The service is not available right now. Please try again.",
+    "INVALID_JSON": "The request could not be read.",
+    "INVALID_ID": "This link is not valid.",
+    "INVALID_STATUS": "Status is not valid.",
+    "INVALID_MONTH": "Month is not valid.",
+    "MONTH_REQUIRED": "Choose a month.",
+    "NOT_LOGGED_IN": "You are not logged in. Please log in again.",
+    "SESSION_EXPIRED": "Your session has expired. Please log in again.",
+    "AUTH_SERVICE_DOWN": "Cannot reach the login service. Please try again.",
+    "PROFILE_NOT_FOUND": "Profile not found. Please contact the admin.",
+    "PENDING_APPROVAL": "Waiting for admin approval.",
+    "ACCOUNT_BLOCKED": "Your account is blocked.",
+    "FORBIDDEN": "You do not have access to this.",
+    "SELECT_HOSTEL": "Select a hostel first.",
+    "HOSTEL_NOT_FOUND": "Hostel not found.",
+    "HOSTEL_REQUIRED": "Please create your hostel first.",
+    "HOSTEL_EXISTS": "This account already has a hostel.",
+    "HOSTEL_NAME_REQUIRED": "Hostel name is required.",
+    "HOSTEL_NAME_TOO_LONG": "Hostel name is too long (max 100 letters).",
+    "CITY_TOO_LONG": "City is too long (max 50 letters).",
+    "ROOM_NOT_FOUND": "Room not found.",
+    "ROOM_NO_REQUIRED": "Room number is required.",
+    "ROOM_NO_TOO_LONG": "Room number is too long (max 20 letters).",
+    "INVALID_FLOOR": "Floor must be a whole number.",
+    "INVALID_CAPACITY": "Sharing must be a whole number above 0.",
+    "INVALID_RENT": "Rent must be more than 0.",
+    "DUPLICATE_ROOM": "Room {{room_no}} already exists.",
+    "CAPACITY_BELOW_OCCUPIED": "Sharing cannot be less than {{count}}. That many residents live in this room.",
+    "ROOM_HAS_RESIDENTS": "This room has residents. Move them out first, then delete the room.",
+    "ROOM_FULL": "Room {{room_no}} is full. Please choose another room.",
+    "ROOM_REQUIRED": "Choose a room.",
+    "INVALID_ROOM": "Room is not valid.",
+    "NAME_REQUIRED": "Name is required.",
+    "FULL_NAME_REQUIRED": "Full name is required.",
+    "FULL_NAME_TOO_LONG": "Full name is too long (max 100 letters).",
+    "PHONE_REQUIRED": "Phone is required.",
+    "INVALID_PHONE": "Phone must be exactly 10 digits.",
+    "EMAIL_REQUIRED": "Email is required.",
+    "INVALID_EMAIL": "Enter a valid email.",
+    "INVALID_EMERGENCY_CONTACT": "Emergency contact must be exactly 10 digits.",
+    "JOIN_DATE_REQUIRED": "Join date is required.",
+    "INVALID_JOIN_DATE": "Join date is not valid.",
+    "INVALID_MONTHLY_RENT": "Monthly rent must be more than 0.",
+    "INVALID_DEPOSIT": "Deposit cannot be less than 0.",
+    "RESIDENT_NOT_FOUND": "Resident not found.",
+    "JOIN_AFTER_LEAVE": "Join date cannot be after the leave date.",
+    "LEAVE_DATE_REQUIRED": "Choose the leave date.",
+    "INVALID_LEAVE_DATE": "Leave date is not valid.",
+    "ALREADY_LEFT": "This resident has already moved out.",
+    "LEAVE_BEFORE_JOIN": "Leave date cannot be before the join date.",
+    "PAYMENT_NOT_FOUND": "Payment entry not found.",
+    "INVALID_AMOUNT": "Amount must be more than 0.",
+    "PAID_DATE_REQUIRED": "Choose the date it was paid.",
+    "INVALID_PAID_DATE": "Paid date is not valid.",
+    "INVALID_MODE": "Choose cash, UPI or bank.",
+    "NOTE_TOO_LONG": "Note is too long (max 255 letters).",
+    "TITLE_REQUIRED": "Title is required.",
+    "TITLE_TOO_LONG": "Title is too long (max 100 letters).",
+    "DUPLICATE_RULE": "A rule with this title already exists.",
+    "RULE_NOT_FOUND": "Rule not found.",
+    "INVALID_LANGUAGE": "Language is not valid.",
+    "OWNER_REQUIRED": "Please choose an owner.",
+    "OWNER_NOT_FOUND": "Owner not found.",
+    "USER_NOT_FOUND": "Account not found.",
+    "EMAIL_EXISTS": "An account with this email already exists.",
+    "WEAK_PASSWORD": "Password is too weak. Please choose a stronger one.",
+    "AUTH_REJECTED": "The login service did not accept this change.",
+    "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
+    "PASSWORD_NEEDS_LETTER": "Password must have at least 1 letter.",
+    "PASSWORD_NEEDS_NUMBER": "Password must have at least 1 number.",
+    "INVALID_ROLE": "Role is not valid.",
+    "SELF_STATUS": "You cannot change your own status.",
+    "SELF_ROLE": "You cannot change your own role.",
+    "SELF_DELETE": "You cannot delete your own account.",
+    "LAST_SUPERADMIN": "There must always be at least one Super Admin.",
+    "APPROVE_FIRST": "Approve this account before making it a Super Admin.",
+    "MAKE_OWNER_FIRST": "To delete this account, make it an owner first.",
+    "AUTH_INVALID_LOGIN": "Wrong email or password.",
+    "AUTH_EMAIL_NOT_CONFIRMED": "Email not verified. Please open the link we sent to your email.",
+    "AUTH_USER_EXISTS": "An account with this email already exists. Please log in.",
+    "AUTH_SAME_PASSWORD": "New password must be different from your current password.",
+    "AUTH_RATE_LIMIT": "Too many tries. Please wait a few minutes and try again.",
+    "AUTH_NETWORK": "Cannot reach the login service. Check your internet connection.",
+    "LINK_EXPIRED": "This email link is invalid or has expired.",
+    "LINK_INVALID": "This email link is not valid.",
+    "AMOUNT_MORE_THAN_BALANCE": "Amount cannot be more than the balance ({{amount}}).",
+    "RECEIPT_NO_EXISTS": "Receipt number {{receipt_no}} is already used. Please use another number.",
+    "RECEIPT_NO_TOO_LONG": "Receipt number is too long (max 30 letters).",
+    "RECEIPT_NOT_FOUND": "Receipt not found.",
+    "RECEIPT_ALREADY_CANCELLED": "This receipt is already cancelled.",
+    "CANCEL_REASON_REQUIRED": "Please enter a reason.",
+    "CANCEL_REASON_TOO_LONG": "Reason is too long (max 255 letters).",
+    "REFERENCE_TOO_LONG": "Reference is too long (max 50 letters).",
+    "INVALID_RECEIPT_PREFIX": "Prefix can have only letters A-Z and numbers 0-9 (max 10, no spaces)."
+  }
+}

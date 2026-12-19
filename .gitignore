@@ -1,0 +1,15 @@
+# Secrets: only the .env.example files are committed
+.env
+.env.*
+!.env.example
+
+# Dependencies, builds, test output, Vercel link
+node_modules
+dist
+coverage
+.vercel
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log
