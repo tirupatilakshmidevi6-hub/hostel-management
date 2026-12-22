@@ -19,6 +19,7 @@ const {
   HttpError,
 } = require('../utils/helpers');
 const { hostelSummaries } = require('./adminHostelController');
+const { notifySafe } = require('../utils/notify');
 
 const STATUSES = ['pending', 'approved', 'blocked'];
 const ROLES = ['owner', 'superadmin'];
@@ -268,17 +269,29 @@ async function updateOwnerStatus(req, res) {
   }
   if (id === req.user.id) throw new HttpError(400, 'You cannot change your own status.', 'SELF_STATUS');
 
+  let changed = false;
   const owner = await withTransaction(pool, async (client) => {
     const target = await lockProfile(client, id);
     if (target.role === 'superadmin' && status === 'blocked') {
       await assertNotLastSuperadmin(client, id, req.user.id);
     }
+    changed = target.status !== status;
     const result = await client.query(
       `UPDATE profiles SET status = $1 WHERE id = $2 RETURNING ${PROFILE_COLUMNS}`,
       [status, id]
     );
     return result.rows[0];
   });
+
+  // Tell the user (in-app + push), only when the status really changed
+  if (changed) {
+    await notifySafe({
+      userId: id,
+      type: status === 'approved' ? 'ACCOUNT_APPROVED' : 'ACCOUNT_BLOCKED',
+      params: {},
+      link: status === 'approved' ? '/dashboard' : null,
+    });
+  }
 
   res.json({
     message: status === 'approved' ? `${owner.full_name} is approved.` : `${owner.full_name} is blocked.`,

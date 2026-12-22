@@ -53,6 +53,10 @@ The frontend uses Supabase Auth only for login. All data goes through the Expres
   - `receipt_prefix` and `receipt_counter` columns on hostels; the prefix defaults to the hostel name's initials, e.g. *Sri Vyuha Womens PG* → `SVWP`
   - one receipt for every payment that already has money paid, numbered by paid date (`SVWP-0001`, `SVWP-0002`, ...)
 - `004_remove_resident_email.sql` – removes the "email" column from residents (residents have no email in the app any more). Resident emails already saved are deleted. Owner login emails are not touched. Safe to run more than once.
+- `005_notifications.sql` – adds notifications:
+  - `rent_due_day` on hostels (1–28, default 5) and `notify_push` on profiles (default on)
+  - new `notifications` and `push_subscriptions` tables, with Row Level Security on (only the backend reads them)
+  - Safe to run more than once.
 
   Safe to run more than once.
 
@@ -101,7 +105,13 @@ DATABASE_URL=postgresql://postgres.xxxx:your-db-password@aws-0-ap-south-1.pooler
 SUPABASE_URL=https://xxxx.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 PORT=5000
+CRON_SECRET=a-long-random-text
+VAPID_PUBLIC_KEY=your-vapid-public-key
+VAPID_PRIVATE_KEY=your-vapid-private-key
+VAPID_SUBJECT=mailto:you@example.com
 ```
+
+The last four lines are for notifications (see **Notifications** below). The app works without them: in-app notifications still work, but phone notifications are off and the daily job refuses to run.
 
 ### 6. Fill in the frontend `.env`
 
@@ -181,7 +191,7 @@ The superadmin cannot be created from the sign-up page. It can only be set with 
    - Numbers are unique in your hostel and never reused.
    - The receipt opens after saving, with **Share** (sends a PDF, e.g. on WhatsApp), **Download PDF** and **Print**.
    - A wrong receipt can be **cancelled** (⋮ menu, a reason is required). It stays in the list crossed out and is no longer counted. Receipts are never deleted.
-8. **Profile**: your name, phone and password; hostel details and the **receipt prefix**; language; **Install app**; app version; logout. Tap a row to change it.
+8. **Profile**: your name, phone and password; hostel details, the **receipt prefix** and the **rent due day**; **Notifications** (phone notifications on / off); language; **Theme** (light / dark); **Install app**; app version; logout. Tap a row to change it.
 
 The Rules page is hidden for now. To show it again, set `rules: true` in `frontend\src\config\features.js`. The backend rules API and table are unchanged.
 
@@ -237,6 +247,67 @@ The superadmin has full access: they can work inside any hostel and manage every
   - deleting a hostel or an owner explains what will be removed and asks you to type the hostel name or the owner's email
   - block and role changes ask for a simple confirmation
 
+### Notifications
+
+**What you get**
+
+| When | Who | Notification |
+| --- | --- | --- |
+| 1st of the month, if rent for the month is not generated yet (and the hostel has active residents) | owner | *Rent for December 2026 is not generated yet* → opens Payments for that month |
+| On the hostel's **rent due day** and again 3 days later, if anyone still owes rent for this month | owner | *5 residents have not paid rent for December 2026 (₹21,500 due)* → opens Payments → Rent due |
+| A superadmin approves or blocks the account | owner | *Your account is approved* / *Your account has been blocked* |
+| A superadmin adds, edits or deletes rooms, residents, payments or receipts in the owner's hostel | owner | *The admin added new details in Rooms* (or changed / deleted) |
+| A new owner signs up (after verifying the email) | every superadmin | *New owner … is waiting for approval* → opens Owners → Pending |
+
+- **Bell** with the number of unread notifications: in the top bar on a phone (opens the Notifications page), at the top of the side menu on a computer (opens a list). The number updates every minute and when you come back to the app.
+- Tap a notification to open it (it is marked as read). **Mark all as read** and **Delete** (⋮) are in the list.
+- **Rent due day**: **Profile → Hostel → Rent due day** (1–28, default 5). Each notification is sent only once (the same reminder is never repeated on the same day).
+- **Phone notifications (push)**: shown even when the app is closed. Turn them on with the card on the dashboard or **Profile → Notifications**. The browser asks for permission only after you tap. Turning them off in Profile stops them on this device.
+- Messages in the app follow the app's language. Phone notifications use the language saved in your profile.
+
+**1. Make the push keys (once)**
+
+In the `backend` folder run:
+
+```
+npx web-push generate-vapid-keys
+```
+
+It prints a **Public Key** and a **Private Key**. Put them in `backend\.env` as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, and set `VAPID_SUBJECT=mailto:you@example.com` (use your own contact address). Keep the private key secret: backend only. Use the **same** keys locally and on Vercel; if you change them, every device has to turn notifications on again. The frontend gets the public key from the backend, so nothing is added to `frontend\.env`.
+
+**2. Daily job secret**
+
+Set `CRON_SECRET` in `backend\.env` to a long random text (for example 40 letters and numbers). You can make one in PowerShell:
+
+```
+-join ((48..57) + (65..90) + (97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })
+```
+
+The daily job is `GET /api/cron/daily` with the header `Authorization: Bearer <CRON_SECRET>`. On Vercel it runs by itself every day at 03:30 UTC (9:00 AM India time), set in `backend\vercel.json`. Dates use India time. To run it by hand locally (backend running), in PowerShell:
+
+```
+Invoke-RestMethod http://localhost:5000/api/cron/daily -Headers @{ Authorization = "Bearer your-cron-secret" }
+```
+
+Add `?date=2026-12-05` to the address to test a certain day (for example a rent due day or the 1st). It answers with the date and how many notifications were created.
+
+**3. Run migration 005** (existing databases): `backend\database\migrations\005_notifications.sql` in the Supabase SQL Editor (see step 2 above). A new database made with `schema.sql` already has everything.
+
+**4. Test phone notifications**
+
+Push needs HTTPS, so test on the Vercel address (`http://<PC IP>` on Wi-Fi does not work; `http://localhost` on the PC does).
+
+- **Android (Chrome)**: open the app → log in → tap **Turn on** on the dashboard card (or **Profile → Notifications**) → **Allow**. Installing the app is optional.
+- **iPhone (iOS 16.4 or newer)**: open the app in Safari → **Share → Add to Home Screen** → open the app **from the home screen icon** → log in → **Profile → Notifications** → turn on → **Allow**. In Safari itself (not installed) iPhones cannot get web notifications.
+- To get one right away: as superadmin, manage that owner's hostel and add a room → the owner's phone gets *The admin added new details in Rooms*. Or run the daily job by hand with `?date=` set to the hostel's rent due day.
+- Nothing arrives? Check that the phone allows notifications for the app/browser (phone **Settings → Notifications**), that Focus / Do Not Disturb is off, and that `VAPID_*` are set on the Vercel backend (redeploy after adding them). If permission was blocked, allow it again in the browser's site settings.
+
+### Light and dark theme
+- Switch with **Light | Dark** at the bottom of the side menu (computer / tablet) or **Profile → Theme** (phone).
+- The choice is remembered on this device (default: light). It is applied before the page is drawn, so there is no white flash when opening the app in dark mode.
+- The phone's status bar follows the theme. Receipts (screen, PDF and print) always stay black on white paper.
+- Colours for both themes are the CSS variables at the top of `frontend\src\index.css` (`:root` = light, `:root[data-theme='dark']` = dark).
+
 ### Language (English | తెలుగు)
 - The app is in **English** and **Telugu**. Switch with the **English | తెలుగు** buttons:
   - on the login and sign-up pages: top right
@@ -261,7 +332,7 @@ Deploy the **backend first**, because the frontend needs its address.
 
 ### A. Backend project (`backend`)
 
-No `vercel.json` is needed: Vercel finds `src/app.js`, which exports the Express app. All `/api/*` routes work as they do locally. On Vercel `app.listen()` is not called. Locally, `npm run dev` works the same as before.
+Vercel finds `src/app.js`, which exports the Express app. All `/api/*` routes work as they do locally. On Vercel `app.listen()` is not called. Locally, `npm run dev` works the same as before. `backend\vercel.json` only adds the daily job (Vercel Cron: `/api/cron/daily` every day at 03:30 UTC). When `CRON_SECRET` is set in the project, Vercel sends it with the job automatically. Once a day is allowed on the free (Hobby) plan; Vercel may run it at any minute within that hour.
 
 1. Push the project to GitHub.
 2. In Vercel: **Add New → Project** → import the repository.
@@ -275,6 +346,10 @@ No `vercel.json` is needed: Vercel finds `src/app.js`, which exports the Express
 | `SUPABASE_SERVICE_ROLE_KEY` | Same as in `backend\.env`. Secret: never put it in the frontend project. |
 | `CORS_ORIGINS` | Your frontend address and localhost, comma separated, e.g. `https://hostel-management.vercel.app,http://localhost:5173`. You can fill it in after step B. |
 | `PG_POOL_MAX` | Optional. Database connections per server instance. Default is `1` on Vercel and `10` locally. |
+| `CRON_SECRET` | Long random text for the daily job (see **Notifications**). |
+| `VAPID_PUBLIC_KEY` | Push public key (same as in `backend\.env`). |
+| `VAPID_PRIVATE_KEY` | Push private key. Secret: backend only. |
+| `VAPID_SUBJECT` | `mailto:` + your contact address, e.g. `mailto:you@example.com` |
 
 5. Click **Deploy**. Your API is at `https://<your-backend>.vercel.app/api`.
 6. Check it: open `https://<your-backend>.vercel.app/api/me` in the browser. It must answer `401` with a JSON message (not logged in). That means the API and its settings work.
@@ -325,7 +400,7 @@ When both projects are connected to the GitHub repository (they are when you imp
 
 ### E. Install on a phone
 
-Open the frontend address in Chrome (Android) or Safari (iPhone) and use **Install app** / **Add to Home Screen**. The app works from `/` and its service worker is `/sw.js`, so it installs from the Vercel address. After a new deploy, the app shows **New version available** with an **Update** button.
+Open the frontend address in Chrome (Android) or Safari (iPhone) and use **Install app** / **Add to Home Screen**. The app works from `/` and its service worker is `/sw.js` (it also loads `/push-sw.js`, which shows phone notifications), so it installs from the Vercel address. After a new deploy, the app shows **New version available** with an **Update** button.
 
 ---
 
@@ -347,6 +422,9 @@ Open the frontend address in Chrome (Android) or Safari (iPhone) and use **Insta
 | `Cannot reach the server` | The backend is not running. Start it with `npm run dev` in `backend`. |
 | Phone shows "Cannot reach the server" | `VITE_API_URL` must use the PC's IP, not `localhost`. Check `CORS_ORIGINS` and the Windows firewall. |
 | "Receipt number ... is already used" | Each receipt number can be used once per hostel. Use another number or keep the suggested one. |
+| "Push notifications are not set up on the server yet" | Add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` to the backend (`.env` or Vercel) and restart / redeploy. |
+| Daily job answers `CRON_NOT_CONFIGURED` / `401` | Set `CRON_SECRET` in the backend, and send it as `Authorization: Bearer <secret>`. |
+| Notifications page fails with a server error | Run migration `005_notifications.sql`. |
 
 ---
 
@@ -358,7 +436,8 @@ hostel-management/
     database/
       schema.sql              All tables, sign-up trigger, Row Level Security (clean setup)
       seed.sql                add_default_rules() function (no users)
-      migrations/             Changes for existing databases (001_remove_company, 002_add_language, 003_receipts, 004_remove_resident_email)
+      migrations/             Changes for existing databases (001_remove_company, 002_add_language, 003_receipts,
+                              004_remove_resident_email, 005_notifications)
       demo/                   demo_data.sql / clear_demo_data.sql (optional test data)
     src/
       app.js                  Express app, route protection; exported for Vercel, listens only locally
@@ -366,11 +445,18 @@ hostel-management/
       config/supabase.js      Supabase admin client (service role, backend only)
       middleware/auth.js      requireAuth, requireApproved, requireRole, requireHostel
                               (owner: own hostel; superadmin: X-Hostel-Id header)
-      routes/                 me, hostel, admin, dashboard, rooms, residents, payments, receipts, rules
+      middleware/adminChange.js  Tells the owner when a superadmin changes their hostel's data
+      routes/                 me, hostel, admin, dashboard, rooms, residents, payments, receipts, rules,
+                              notifications, push, cron
       controllers/            Request handling and SQL (always scoped to req.hostelId)
       controllers/admin*.js   Superadmin: accounts, hostels, stats
+      controllers/cronController.js  Daily job: rent not generated / rent due reminders
       utils/helpers.js        Validation, error codes, password rule, transaction helper
+      utils/notify.js         Save a notification (once) + send it as a phone notification
+      utils/push.js           Web push (VAPID), removes dead subscriptions
+      utils/notificationText.js  Phone notification text (English / Telugu)
     tests/api.test.js         API tests (npm test)
+    vercel.json               Vercel Cron: daily job at 03:30 UTC
     .env.example
   frontend/
     src/
@@ -379,16 +465,19 @@ hostel-management/
       context/AuthContext.jsx Login session + profile + hostel
       context/HostelContext.jsx  Which hostel the hostel pages work on + path() for links
       context/InstallContext.jsx "Install app" prompt (PWA)
+      context/NotificationContext.jsx  Unread count for the bell (every 60 s + when the app comes back)
+      context/ThemeContext.jsx  Light / dark theme (saved on this device)
       config/features.js      Feature switches (rules: false hides the Rules page)
       components/admin/       Superadmin modals: owner form, hostel form, password, delete
       components/ui/          Shared UI: Button, Card, Badge, Avatar, StatCard, FilterChips,
                               SearchInput, MonthPicker, Modal, EmptyState, Skeleton, Toast, ...
-      components/             Layout, Sidebar, BottomNav, RouteGuards, forms, modals,
-                              receipt/payment sheets, offline / update / install banners
+      components/             Layout, Sidebar, TopBar, BottomNav, RouteGuards, forms, modals,
+                              receipt/payment sheets, offline / update / install banners,
+                              NotificationBell, NotificationList, PushCard
       index.css               Design system (colours, spacing, all styles)
       pages/                  Auth pages, owner pages, Profile
       pages/admin/            Superadmin pages
-      utils/                  Formatting, auth, amount in words (EN/TE), receipt PDF
+      utils/                  Formatting, auth, amount in words (EN/TE), receipt PDF, push, device
       i18n.js                 Language setup (English / Telugu), saved choice
       locales/en.json         All English text
       locales/te.json         All Telugu text
@@ -396,6 +485,7 @@ hostel-management/
     assets/icon.svg           App icon source (npm run icons makes the PNGs in public/icons)
     scripts/generate-icons.mjs
     vite.config.js            Vite + PWA (manifest, service worker: app shell only, never /api)
+    public/push-sw.js         Shows phone notifications and opens the app on tap (loaded by sw.js)
     vercel.json               Vercel: page addresses open the app, cache rules
     .env.example
 ```
@@ -409,7 +499,16 @@ All endpoints need `Authorization: Bearer <Supabase access token>`.
 | GET | /api/me | any logged-in user | Profile (with `language`) + hostel |
 | PUT | /api/me | approved user | Update name, phone, and/or `language` (`en` \| `te`) |
 | POST | /api/hostel | approved owner | Create hostel (+ default rules) |
-| PUT | /api/hostel | approved owner | Update hostel |
+| PUT | /api/hostel | approved owner | Update hostel (optional `rent_due_day` 1–28) |
+| GET | /api/notifications?limit=20&before= | approved owner / superadmin | Own notifications, newest first: `{ notifications, has_more }`; `before` = last id for the next page |
+| GET | /api/notifications/unread-count | approved owner / superadmin | `{ count }` |
+| PATCH | /api/notifications/:id/read | approved owner / superadmin | Mark one as read |
+| PATCH | /api/notifications/read-all | approved owner / superadmin | Mark all as read |
+| DELETE | /api/notifications/:id | approved owner / superadmin | Delete one |
+| GET | /api/push/public-key | approved owner / superadmin | VAPID public key (`503` if push is not set up) |
+| POST | /api/push/subscribe | approved owner / superadmin | Save this device's push subscription; turns phone notifications on |
+| DELETE | /api/push/subscribe | approved owner / superadmin | Remove `{ endpoint }`; turns phone notifications off |
+| GET | /api/cron/daily?date= | Vercel Cron (`Authorization: Bearer CRON_SECRET`) | Daily job: rent reminders |
 | GET | /api/dashboard?month=YYYY-MM | owner / superadmin* | Everything for the dashboard in one request: `collection`, `occupancy`, `rent_due` (top 5) + `rent_due_count`, `recent_payments` (5), `vacant_rooms`, `last_6_months` |
 | GET / POST | /api/rooms | owner / superadmin* | List / add rooms |
 | PUT / DELETE | /api/rooms/:id | owner / superadmin* | Edit / delete room |

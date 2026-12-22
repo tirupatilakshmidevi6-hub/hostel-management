@@ -177,7 +177,7 @@ function HostelCard({ hostel: h, onManage, onEdit, onDelete }) {
           <span className="muted">{formatMonth(h.month)}</span>
           <span className="muted">{h.due > 0 ? t('dashboard.collectedPct', { pct }) : t('rooms.rent.notGenerated')}</span>
         </div>
-        <ProgressBar value={pct} tone="success" label={t('admin.hostels.collectedFor', { name: h.name })} />
+        <ProgressBar value={pct} tone="primary" label={t('admin.hostels.collectedFor', { name: h.name })} />
       </div>
 
       <div className="money-row two">

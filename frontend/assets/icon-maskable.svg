@@ -1,21 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Maskable icon (Android may crop it to a circle or squircle):
-       full-bleed indigo background, building kept inside the middle 80% "safe zone".
+       full-bleed light blue background, blue building kept inside the middle 80% "safe zone".
        After changing it run: npm run icons -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6366F1"/>
-      <stop offset="1" stop-color="#4338CA"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="#EFF6FF"/>
   <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
-    <g fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="none" stroke="#3B82F6" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
       <path d="M156 404V128a20 20 0 0 1 20-20h160a20 20 0 0 1 20 20v276"/>
       <path d="M116 404h280"/>
       <path d="M226 404v-62h60v62"/>
     </g>
-    <g fill="#FFFFFF">
+    <g fill="#3B82F6">
       <rect x="204" y="162" width="36" height="36" rx="8"/>
       <rect x="272" y="162" width="36" height="36" rx="8"/>
       <rect x="204" y="240" width="36" height="36" rx="8"/>

@@ -24,6 +24,7 @@ if (missingEnv.length > 0) {
 
 const pool = require('./config/db');
 const { requireAuth, requireApproved, requireRole, requireHostel } = require('./middleware/auth');
+const { notifyOwnerOnAdminChange } = require('./middleware/adminChange');
 
 const meRoutes = require('./routes/meRoutes');
 const hostelRoutes = require('./routes/hostelRoutes');
@@ -34,6 +35,9 @@ const residentRoutes = require('./routes/residentRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const ruleRoutes = require('./routes/ruleRoutes');
 const receiptRoutes = require('./routes/receiptRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const pushRoutes = require('./routes/pushRoutes');
+const cronRoutes = require('./routes/cronRoutes');
 
 const app = express();
 
@@ -66,13 +70,22 @@ app.use('/api/hostel', requireAuth, requireApproved, requireRole('owner'), hoste
 // Hostel data: everything is scoped to req.hostelId
 //   owner      -> their own hostel (from the database)
 //   superadmin -> the hostel in the X-Hostel-Id header
+// A superadmin's change to rooms / residents / payments / receipts notifies the hostel owner.
 const withHostel = [requireAuth, requireApproved, requireRole('owner', 'superadmin'), requireHostel];
 app.use('/api/dashboard', withHostel, dashboardRoutes);
-app.use('/api/rooms', withHostel, roomRoutes);
-app.use('/api/residents', withHostel, residentRoutes);
-app.use('/api/payments', withHostel, paymentRoutes);
+app.use('/api/rooms', withHostel, notifyOwnerOnAdminChange('rooms'), roomRoutes);
+app.use('/api/residents', withHostel, notifyOwnerOnAdminChange('residents'), residentRoutes);
+app.use('/api/payments', withHostel, notifyOwnerOnAdminChange('payments'), paymentRoutes);
 app.use('/api/rules', withHostel, ruleRoutes);
-app.use('/api/receipts', withHostel, receiptRoutes);
+app.use('/api/receipts', withHostel, notifyOwnerOnAdminChange('receipts'), receiptRoutes);
+
+// The logged-in user's own notifications and push subscriptions (owners and superadmins)
+const withUser = [requireAuth, requireApproved, requireRole('owner', 'superadmin')];
+app.use('/api/notifications', withUser, notificationRoutes);
+app.use('/api/push', withUser, pushRoutes);
+
+// Daily job (Vercel Cron). Protected by CRON_SECRET instead of a login.
+app.use('/api/cron', cronRoutes);
 
 // Superadmin only: owners and hostels
 app.use('/api/admin', requireAuth, requireApproved, requireRole('superadmin'), adminRoutes);

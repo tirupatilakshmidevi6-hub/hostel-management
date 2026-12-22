@@ -15,7 +15,7 @@ const publicDir = path.join(root, 'public');
 const iconsDir = path.join(publicDir, 'icons');
 
 // Apple adds its own rounded corners and shows transparency as black: use a full square
-// with the same indigo background for the apple-touch-icon.
+// with the same light blue background for the apple-touch-icon.
 const OUTPUTS = [
   { source: 'icon.svg', file: 'icons/icon-192.png', size: 192 },
   { source: 'icon.svg', file: 'icons/icon-512.png', size: 512 },

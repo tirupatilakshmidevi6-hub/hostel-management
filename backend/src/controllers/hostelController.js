@@ -15,6 +15,7 @@ const {
 const UNIQUE_VIOLATION = '23505';
 
 // receipt_prefix is optional: not sent -> null (keep the current one / use the default).
+// rent_due_day is optional (1-28): not sent -> null (keep the current one / default 5).
 function validateHostel(body = {}) {
   const errors = [];
   if (isEmpty(body.name)) errors.push(['HOSTEL_NAME_REQUIRED', 'Hostel name is required.']);
@@ -25,6 +26,10 @@ function validateHostel(body = {}) {
   if (prefix !== null && !/^[A-Z0-9]{1,10}$/.test(prefix)) {
     errors.push(['INVALID_RECEIPT_PREFIX', 'Receipt prefix must be 1 to 10 letters or numbers.']);
   }
+  const dueDay = isEmpty(body.rent_due_day) ? null : Number(body.rent_due_day);
+  if (dueDay !== null && (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28)) {
+    errors.push(['INVALID_RENT_DUE_DAY', 'Rent due day must be a day from 1 to 28.']);
+  }
   assertValid(errors);
 
   return {
@@ -33,6 +38,7 @@ function validateHostel(body = {}) {
     city: clean(body.city),
     phone: clean(body.phone),
     receipt_prefix: prefix,
+    rent_due_day: dueDay,
   };
 }
 
@@ -65,15 +71,17 @@ async function createHostel(req, res) {
   res.status(201).json({ message: 'Hostel created.', hostel });
 }
 
-// PUT /api/hostel - owner updates their hostel details (and optionally the receipt prefix)
+// PUT /api/hostel - owner updates their hostel details (and optionally the receipt prefix
+// and the rent due day)
 async function updateHostel(req, res) {
   const h = validateHostel(req.body);
   const result = await pool.query(
     `UPDATE hostels SET name = $1, address = $2, city = $3, phone = $4,
-            receipt_prefix = COALESCE($5, receipt_prefix)
-      WHERE owner_id = $6
+            receipt_prefix = COALESCE($5, receipt_prefix),
+            rent_due_day = COALESCE($6, rent_due_day)
+      WHERE owner_id = $7
       RETURNING *`,
-    [h.name, h.address, h.city, h.phone, h.receipt_prefix, req.user.id]
+    [h.name, h.address, h.city, h.phone, h.receipt_prefix, h.rent_due_day, req.user.id]
   );
   if (result.rows.length === 0) throw new HttpError(404, 'Please create your hostel first.', 'HOSTEL_REQUIRED');
   res.json({ message: 'Hostel details updated.', hostel: result.rows[0] });

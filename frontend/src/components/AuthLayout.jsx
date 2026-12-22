@@ -1,5 +1,5 @@
 // Layout for login, sign up and status pages.
-// Desktop: indigo panel on the left (app name, tagline, building icon) + form card on the right.
+// Desktop: light blue panel on the left (app name, tagline, building icon) + form card on the right.
 // Mobile: only the form card. The language switch sits at the top right on every size.
 import { useTranslation } from 'react-i18next';
 import { Building2, CircleCheck } from 'lucide-react';
@@ -11,7 +11,7 @@ export default function AuthLayout({ title, subtitle, icon: Icon, children }) {
     <div className="auth-page">
       <aside className="auth-panel" aria-hidden="true">
         <div className="auth-panel-inner">
-          <div className="brand brand-light">
+          <div className="brand">
             <span className="brand-mark">
               <Building2 size={22} />
             </span>

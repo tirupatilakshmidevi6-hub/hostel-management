@@ -5,6 +5,8 @@ import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { HostelProvider } from './context/HostelContext.jsx';
 import { InstallProvider } from './context/InstallContext.jsx';
+import { NotificationProvider } from './context/NotificationContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import UpdatePrompt from './components/UpdatePrompt.jsx';
 import { ToastProvider } from './components/ui/Toast.jsx';
@@ -28,17 +30,21 @@ if (missingEnv.length > 0) {
   root.render(
     <React.StrictMode>
       <BrowserRouter>
-        <ToastProvider>
-          <InstallProvider>
-            <AuthProvider>
-              <HostelProvider>
-                <OfflineBanner />
-                <App />
-                <UpdatePrompt />
-              </HostelProvider>
-            </AuthProvider>
-          </InstallProvider>
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <InstallProvider>
+              <AuthProvider>
+                <NotificationProvider>
+                  <HostelProvider>
+                    <OfflineBanner />
+                    <App />
+                    <UpdatePrompt />
+                  </HostelProvider>
+                </NotificationProvider>
+              </AuthProvider>
+            </InstallProvider>
+          </ToastProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </React.StrictMode>
   );

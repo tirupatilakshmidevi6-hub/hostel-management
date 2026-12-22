@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { isEmpty, isPhone, assertValid } = require('../utils/helpers');
+const { notifySafe } = require('../utils/notify');
 
 const LANGUAGES = ['en', 'te'];
 
@@ -12,11 +13,35 @@ const toProfile = (p) => ({
   role: p.role,
   status: p.status,
   language: p.language || 'en',
+  notify_push: p.notify_push !== false,
   created_at: p.created_at,
 });
 
+// A new owner is waiting for approval: tell every approved superadmin, once.
+// Runs when the new profile is first loaded, so no database trigger is needed.
+// (The key = the owner's id, so each superadmin gets it only one time.)
+async function notifyNewOwnerSignup(owner) {
+  const already = await pool.query(
+    "SELECT 1 FROM notifications WHERE type = 'NEW_OWNER_SIGNUP' AND params->>'key' = $1 LIMIT 1",
+    [owner.id]
+  );
+  if (already.rows.length > 0) return;
+  const admins = await pool.query("SELECT id FROM profiles WHERE role = 'superadmin' AND status = 'approved'");
+  for (const admin of admins.rows) {
+    await notifySafe({
+      userId: admin.id,
+      type: 'NEW_OWNER_SIGNUP',
+      params: { key: owner.id, name: owner.full_name, email: owner.email },
+      link: '/admin/owners?status=pending',
+    });
+  }
+}
+
 // GET /api/me - logged-in user's profile + their hostel (null if none yet)
 async function getMe(req, res) {
+  if (req.user.role === 'owner' && req.user.status === 'pending') {
+    await notifyNewOwnerSignup(req.user).catch((err) => console.error('Could not notify superadmins:', err.message));
+  }
   const hostel = await pool.query('SELECT * FROM hostels WHERE owner_id = $1', [req.user.id]);
   res.json({ profile: toProfile(req.user), hostel: hostel.rows[0] || null });
 }

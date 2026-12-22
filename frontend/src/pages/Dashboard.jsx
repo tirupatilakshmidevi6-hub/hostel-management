@@ -21,8 +21,10 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import api, { getErrorMessage } from '../api/axios';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useHostel } from '../context/HostelContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 import CollectionCard from '../components/CollectionCard.jsx';
 import InstallBanner from '../components/InstallBanner.jsx';
+import PushCard from '../components/PushCard.jsx';
 import RecordPaymentModal from '../components/RecordPaymentModal.jsx';
 import ResidentForm from '../components/ResidentForm.jsx';
 import ResidentPicker from '../components/ResidentPicker.jsx';
@@ -108,6 +110,8 @@ export default function Dashboard() {
       <PageHeader title={title} actions={<MonthPicker value={month} onChange={setMonth} />} />
 
       <InstallBanner />
+      {/* Rent reminders on the phone: only for the owner (not a superadmin managing this hostel) */}
+      {!managed.hostelId && <PushCard />}
       <Alert>{error}</Alert>
 
       {!data && !error && (
@@ -364,8 +368,25 @@ function VacantBedsCard({ rooms, hasBeds, month, path }) {
   );
 }
 
+// Chart colours per theme: blue = collected, grey = due
+const CHART_COLOURS = {
+  light: { grid: '#EEF2F6', tick: '#6B7280', cursor: 'rgba(59, 130, 246, 0.06)', due: '#E5E7EB', collected: '#3B82F6' },
+  dark: { grid: '#253041', tick: '#9CA3AF', cursor: 'rgba(59, 130, 246, 0.12)', due: '#334155', collected: '#3B82F6' },
+};
+
+// Tooltip box in the theme's card colours (inline styles can use the CSS variables)
+const TOOLTIP_STYLE = {
+  background: 'var(--card)',
+  border: '1px solid var(--border)',
+  borderRadius: 10,
+  color: 'var(--text)',
+  boxShadow: 'var(--shadow-hover)',
+};
+
 function HistoryCard({ months }) {
   const { t } = useTranslation();
+  const { theme } = useTheme();
+  const colours = CHART_COLOURS[theme] || CHART_COLOURS.light;
   const rows = months.map((m) => ({ ...m, label: formatMonthName(m.month) }));
   const hasData = rows.some((m) => m.due > 0 || m.collected > 0);
   return (
@@ -379,23 +400,26 @@ function HistoryCard({ months }) {
         <div className="chart-box">
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
-              <CartesianGrid vertical={false} stroke="#eef0f4" />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+              <CartesianGrid vertical={false} stroke={colours.grid} />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: colours.tick }} />
               <YAxis
                 tickFormatter={formatCompactINR}
                 tickLine={false}
                 axisLine={false}
                 width={52}
-                tick={{ fontSize: 11, fill: '#6b7280' }}
+                tick={{ fontSize: 11, fill: colours.tick }}
               />
               <Tooltip
                 formatter={(value, name) => [formatINR(value), name]}
                 labelFormatter={(label, items) => (items?.[0] ? formatMonth(items[0].payload.month) : label)}
-                cursor={{ fill: 'rgba(79, 70, 229, 0.06)' }}
+                cursor={{ fill: colours.cursor }}
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={{ color: 'var(--text)', fontWeight: 600 }}
               />
               <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="due" name={t('common.money.due')} fill="#c7d2fe" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="collected" name={t('common.money.collected')} fill="#4f46e5" radius={[4, 4, 0, 0]} />
+              {/* Grey = due, blue = collected */}
+              <Bar dataKey="due" name={t('common.money.due')} fill={colours.due} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="collected" name={t('common.money.collected')} fill={colours.collected} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

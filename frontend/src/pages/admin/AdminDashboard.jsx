@@ -104,7 +104,7 @@ export default function AdminDashboard() {
                 <div className="money-big text-danger">{formatINR(stats.total_pending)}</div>
               </div>
             </div>
-            <ProgressBar value={collectedPct} tone="success" label={t('dashboard.collectedLabel')} />
+            <ProgressBar value={collectedPct} tone="primary" label={t('dashboard.collectedLabel')} />
           </Card>
 
           <div className="section-head">
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
                       </div>
                       <span className="strong small nowrap">{pct}%</span>
                     </div>
-                    <ProgressBar value={pct} tone="success" label={t('admin.hostels.collectedFor', { name: h.name })} />
+                    <ProgressBar value={pct} tone="primary" label={t('admin.hostels.collectedFor', { name: h.name })} />
                     <div className="row between gap-8 small wrap">
                       <span className="muted">
                         {h.due > 0 ? t('dashboard.collectedPct', { pct }) : t('rooms.rent.notGenerated')}

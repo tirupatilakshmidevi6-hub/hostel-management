@@ -3,6 +3,7 @@
 //   "Install app" button (Profile, and a dismissible banner on the dashboard).
 //   iPhone / iPad: there is no install prompt, so we show a tip: "Tap Share -> Add to Home Screen".
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { isIos, isStandalone } from '../utils/device';
 
 const DISMISS_KEY = 'hm-install-banner-dismissed';
 
@@ -13,18 +14,6 @@ if (typeof window !== 'undefined') {
     e.preventDefault();
     earlyPrompt = e;
   });
-}
-
-function isStandalone() {
-  return (
-    window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
-  );
-}
-
-function isIos() {
-  const ua = window.navigator.userAgent || '';
-  // iPadOS reports itself as a Mac with touch
-  return /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && window.navigator.maxTouchPoints > 1);
 }
 
 function readDismissed() {

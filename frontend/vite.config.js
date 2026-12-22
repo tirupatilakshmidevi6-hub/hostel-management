@@ -23,8 +23,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#4F46E5',
-        background_color: '#F6F7FB',
+        theme_color: '#FFFFFF',
+        background_color: '#F8FAFC',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -32,6 +32,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Push notifications: shows them and opens the app when one is tapped (public/push-sw.js)
+        importScripts: ['/push-sw.js'],
         // App shell only: HTML, JS, CSS, icons (precached at install)
         globPatterns: ['**/*.{html,js,css,svg,png,woff2}'],
         // The app is one page: any page address opens index.html, even offline.

@@ -1,5 +1,6 @@
-// Dark sidebar (tablet / desktop, >= 768px): logo, hostel name, menu with icons,
-// language switch, user + logout at the bottom. On phones the BottomNav is used instead.
+// Sidebar (tablet / desktop, >= 768px): logo + notification bell, hostel name, menu with
+// icons, language switch, light / dark switch, user + logout at the bottom.
+// On phones the TopBar + BottomNav are used.
 // Menus:
 //   owner                      -> Dashboard, Rooms, Residents, Payments, (Rules), Profile
 //   superadmin                 -> Dashboard, Hostels, Owners, Profile
@@ -23,6 +24,8 @@ import { useHostel } from '../context/HostelContext.jsx';
 import { FEATURES } from '../config/features';
 import Avatar from './ui/Avatar.jsx';
 import LanguageToggle from './LanguageToggle.jsx';
+import NotificationBell from './NotificationBell.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 const hostelLinks = [
   { to: '/dashboard', label: 'sidebar.dashboard', icon: LayoutDashboard, end: true },
@@ -70,12 +73,13 @@ export default function Sidebar() {
   return (
     <aside className="sidebar" aria-label={t('sidebar.mainMenu')}>
       <div className="sidebar-head">
-        <div className="brand brand-light">
+        <div className="brand">
           <span className="brand-mark">
             <Building2 size={20} />
           </span>
           {t('common.appName')}
         </div>
+        <NotificationBell placement="sidebar" />
       </div>
       <div className="sidebar-subtitle">{subtitle}</div>
 
@@ -99,7 +103,8 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <LanguageToggle tone="dark" className="sidebar-lang" />
+      <LanguageToggle tone="light" className="sidebar-lang" />
+      <ThemeToggle className="sidebar-theme" />
 
       <div className="sidebar-user">
         <Avatar name={profile?.full_name} size="sm" />

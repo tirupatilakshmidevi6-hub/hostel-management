@@ -53,6 +53,29 @@ export function formatShortDate(value) {
   return `${String(d).padStart(2, '0')} ${monthName(m - 1, 'short')}`;
 }
 
+// Time since a moment, in the app language: "just now", "5 minutes ago", "2 hours ago",
+// "yesterday", "3 days ago" / "2 గంటల క్రితం". Older than 4 weeks: "03 Dec 2026".
+export function formatTimeAgo(value, now = new Date()) {
+  if (!value) return '';
+  const date = new Date(value);
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 60) return t('notifications.justNow');
+  const units = [
+    ['minute', 60, 3600],
+    ['hour', 3600, 86400],
+    ['day', 86400, 604800],
+    ['week', 604800, 2419200],
+  ];
+  const unit = units.find(([, , limit]) => abs < limit);
+  if (!unit) {
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return formatDate(iso);
+  }
+  const rtf = new Intl.RelativeTimeFormat(dateLocale(), { numeric: 'auto' });
+  return rtf.format(Math.round(seconds / unit[1]), unit[0]);
+}
+
 // "2026-12" -> "December 2026"
 export function formatMonth(value) {
   if (!value) return '-';

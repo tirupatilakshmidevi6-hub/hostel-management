@@ -10,6 +10,8 @@ const { PGlite } = require('@electric-sql/pglite');
 const BACKEND = path.join(__dirname, '..');
 Object.assign(process.env, {
   DATABASE_URL: 'x', SUPABASE_URL: 'http://x', SUPABASE_SERVICE_ROLE_KEY: 'x', PORT: '5099',
+  CRON_SECRET: 'test-cron-secret',
+  VAPID_PUBLIC_KEY: 'test-public-key', VAPID_PRIVATE_KEY: 'test-private-key', VAPID_SUBJECT: 'mailto:test@example.com',
 });
 const parsers = { 1082: (v) => v, 1700: (v) => parseFloat(v), 20: (v) => parseInt(v, 10) };
 
@@ -48,6 +50,20 @@ async function main() {
     require.cache[p] = { id: p, filename: p, loaded: true, exports };
   };
   inject('src/config/db.js', adapter);
+  // Stand-in for the web-push package: records every push; endpoints with "gone" answer 410
+  const pushes = [];
+  const webPushPath = require.resolve('web-push', { paths: [BACKEND] });
+  require.cache[webPushPath] = {
+    id: webPushPath, filename: webPushPath, loaded: true,
+    exports: {
+      setVapidDetails: () => {},
+      sendNotification: async (sub, payload) => {
+        pushes.push({ endpoint: sub.endpoint, ...JSON.parse(payload) });
+        if (sub.endpoint.includes('gone')) throw Object.assign(new Error('Gone'), { statusCode: 410 });
+        return { statusCode: 201 };
+      },
+    },
+  };
   const passwords = {};
   const emailTaken = { status: 422, code: 'email_exists', message: 'A user with this email address has already been registered' };
   inject('src/config/supabase.js', {
@@ -154,8 +170,27 @@ async function main() {
   check('admin owners filter+search', r.status === 200 && r.body.length === 2, r.body);
   r = await api(ADMIN, 'PATCH', `/admin/owners/${ADMIN}/status`, { status: 'blocked' });
   check('admin cannot block self', r.status === 400 && r.body.code === 'SELF_STATUS', r);
+  // New owner signup -> each superadmin is told once (owner A loaded /me twice while pending)
+  r = await api(ADMIN, 'GET', '/notifications');
+  const signups = r.body.notifications.filter((n) => n.type === 'NEW_OWNER_SIGNUP');
+  check('new owner signup notifies superadmin once', r.status === 200 && signups.length === 1 && signups[0].params.name === 'Owner A' && signups[0].link === '/admin/owners?status=pending', r.body);
+  await api(OWNA, 'GET', '/me');
+  r = await db.query("SELECT COUNT(*)::int n FROM notifications WHERE type = 'NEW_OWNER_SIGNUP'");
+  check('loading /me again does not notify again', r.rows[0].n === 1, r.rows[0]);
+  const adminSignupId = signups[0].id;
+  r = await api(OWNA, 'GET', '/notifications');
+  check('pending owner cannot read notifications', r.status === 403, r);
+
   r = await api(ADMIN, 'PATCH', `/admin/owners/${OWNA}/status`, { status: 'approved' });
   check('approve owner A', r.status === 200, r);
+  r = await api(OWNA, 'GET', '/notifications');
+  check('approved owner gets ACCOUNT_APPROVED, sees only own notifications', r.status === 200 && r.body.notifications.length === 1 && r.body.notifications[0].type === 'ACCOUNT_APPROVED' && r.body.notifications[0].is_read === false, r.body);
+  r = await api(OWNA, 'PATCH', `/notifications/${adminSignupId}/read`);
+  check("owner cannot mark another user's notification read", r.status === 404 && r.body.code === 'NOTIFICATION_NOT_FOUND', r);
+  r = await api(OWNA, 'DELETE', `/notifications/${adminSignupId}`);
+  check("owner cannot delete another user's notification", r.status === 404, r);
+  r = await db.query('SELECT is_read FROM notifications WHERE id = $1', [adminSignupId]);
+  check("other user's notification untouched", r.rows[0].is_read === false, r.rows[0]);
 
   r = await api(OWNA, 'PUT', '/me', { language: 'te' });
   check('PUT /me { language: te } saves only the language', r.status === 200 && r.body.profile.language === 'te' && r.body.profile.full_name === 'Owner A', r);
@@ -434,6 +469,10 @@ async function main() {
   check('superadmin adds resident in B', r.status === 201, r);
   r = await api(ADMIN, 'POST', '/payments/generate', { month: '2026-12' }, asHostel(hostelB));
   check('superadmin generates rent in B', r.status === 201 || r.status === 200, r);
+  r = await db.query("SELECT params, link FROM notifications WHERE user_id = $1 AND type = 'CHANGED_BY_ADMIN' ORDER BY id", [OWNB]);
+  check('superadmin actions in B notify owner B (one per action)', r.rows.length === 3 && r.rows.map((n) => `${n.params.area}:${n.params.action}`).join(',') === 'rooms:add,residents:add,payments:add' && r.rows[0].link === '/rooms', r.rows);
+  r = await db.query("SELECT COUNT(*)::int n FROM notifications WHERE type = 'CHANGED_BY_ADMIN' AND user_id <> $1", [OWNB]);
+  check("owners' own changes and admin reads create no admin-change notifications", r.rows[0].n === 0, r.rows[0]);
   r = await api(ADMIN, 'GET', '/rules', null, asHostel(hostelB));
   check('superadmin reads B rules', r.status === 200 && r.body.length === 5, r.body);
   r = await api(ADMIN, 'GET', '/rooms', null, asHostel(999999));
@@ -457,6 +496,108 @@ async function main() {
   check('admin edit hostel', r.status === 200 && r.body.hostel.name === 'Moonlight PG 2' && r.body.hostel.city === 'Pune', r);
   r = await api(OWNA, 'GET', '/admin/hostels');
   check('owner cannot list hostels', r.status === 403, r);
+
+  // ================= Notifications: daily job, push, list =================
+  // Now: hostel A Dec 2026 -> Asha 5000 + Chitra 5000 still due; hostel B Dec 2026 -> Divya 3000 due.
+  const cron = (date, secret = 'test-cron-secret') =>
+    fetch(`http://localhost:5099/api/cron/daily${date ? `?date=${date}` : ''}`, {
+      headers: secret ? { Authorization: `Bearer ${secret}` } : {},
+    }).then(async (x) => ({ status: x.status, body: await x.json() }));
+  const countType = async (userId, type) =>
+    (await db.query('SELECT COUNT(*)::int n FROM notifications WHERE user_id = $1 AND type = $2', [userId, type])).rows[0].n;
+
+  r = await cron('2026-12-05', 'wrong-secret');
+  check('cron with wrong CRON_SECRET -> 401', r.status === 401, r);
+  r = await cron('2026-12-05', null);
+  check('cron without secret -> 401', r.status === 401, r);
+  r = await cron('2026-13-45');
+  check('cron bad date -> 400', r.status === 400 && r.body.code === 'INVALID_DATE', r);
+
+  r = await api(OWNA, 'PUT', '/hostel', { name: 'Sunrise PG Main', city: 'Hyd', rent_due_day: 29 });
+  check('rent due day 29 -> 400 INVALID_RENT_DUE_DAY', r.status === 400 && r.body.code === 'INVALID_RENT_DUE_DAY', r);
+  r = await api(OWNA, 'PUT', '/hostel', { name: 'Sunrise PG Main', city: 'Hyd', rent_due_day: 10 });
+  check('owner sets rent due day 10', r.status === 200 && r.body.hostel.rent_due_day === 10, r);
+  r = await api(OWNA, 'PUT', '/hostel', { name: 'Sunrise PG Main', city: 'Hyd' });
+  check('hostel update without rent due day keeps it', r.body.hostel.rent_due_day === 10, r.body);
+  r = await api(OWNA, 'GET', '/me');
+  check('GET /me returns hostel rent_due_day and notify_push', r.body.hostel.rent_due_day === 10 && r.body.profile.notify_push === true, r.body);
+
+  // Push: two devices for owner A, one of them is no longer valid
+  r = await api(OWNA, 'GET', '/push/public-key');
+  check('push public key', r.status === 200 && r.body.key === 'test-public-key', r);
+  r = await api(OWNA, 'POST', '/push/subscribe', { endpoint: 'http://not-https.example/x', keys: { p256dh: 'p', auth: 'a' } });
+  check('push subscribe validation', r.status === 400 && r.body.code === 'INVALID_SUBSCRIPTION', r);
+  r = await api(OWNA, 'POST', '/push/subscribe', { endpoint: 'https://push.example/ok-a', keys: { p256dh: 'p1', auth: 'a1' } });
+  check('push subscribe', r.status === 201 && r.body.notify_push === true, r);
+  await api(OWNA, 'POST', '/push/subscribe', { endpoint: 'https://push.example/gone-a', keys: { p256dh: 'p2', auth: 'a2' } });
+  await api(OWNA, 'POST', '/push/subscribe', { endpoint: 'https://push.example/ok-a', keys: { p256dh: 'p1', auth: 'a1' } });
+  r = await db.query('SELECT COUNT(*)::int n FROM push_subscriptions WHERE user_id = $1', [OWNA]);
+  check('same device subscribed twice is saved once', r.rows[0].n === 2, r.rows[0]);
+
+  // Due day of B (5): only B is reminded (A's due day is 10)
+  pushes.length = 0;
+  r = await cron('2026-12-05');
+  check('cron on B due day: 1 reminder', r.status === 200 && r.body.created === 1 && r.body.date === '2026-12-05', r);
+  r = await db.query("SELECT params, link FROM notifications WHERE user_id = $1 AND type = 'RENT_DUE_REMINDER'", [OWNB]);
+  check('B reminder: 1 resident, 3000 due, Dec, link to Rent due tab', r.rows.length === 1 && r.rows[0].params.count === 1 && r.rows[0].params.amount === 3000 && r.rows[0].params.month === '2026-12' && r.rows[0].link === '/payments?month=2026-12&status=due', r.rows);
+  check('no push for owner B (no device)', pushes.length === 0, pushes);
+  r = await cron('2026-12-05');
+  check('cron twice the same day: no duplicates', r.status === 200 && r.body.created === 0 && (await countType(OWNB, 'RENT_DUE_REMINDER')) === 1, r);
+  r = await cron('2026-12-08');
+  check('cron 3 days after the due day: second reminder', r.body.created === 1 && (await countType(OWNB, 'RENT_DUE_REMINDER')) === 2, r);
+
+  // Due day of A (10): reminder + push to A's devices; the dead device is removed
+  r = await cron('2026-12-10');
+  check('cron on A due day: 1 reminder', r.body.created === 1, r);
+  r = await db.query("SELECT params FROM notifications WHERE user_id = $1 AND type = 'RENT_DUE_REMINDER'", [OWNA]);
+  check('A reminder: 2 residents, 10000 due', r.rows.length === 1 && r.rows[0].params.count === 2 && r.rows[0].params.amount === 10000, r.rows);
+  check('push sent to both devices with text in the user language', pushes.length === 2 && pushes.every((p) => p.title === 'Rent due' && p.body === '2 residents have not paid rent for December 2026 (₹10,000 due).' && p.link === '/payments?month=2026-12&status=due'), pushes);
+  r = await db.query('SELECT endpoint FROM push_subscriptions WHERE user_id = $1', [OWNA]);
+  check('device that answered 410 is removed', r.rows.length === 1 && r.rows[0].endpoint === 'https://push.example/ok-a', r.rows);
+
+  // A month with no balance -> no reminder
+  r = await cron('2027-01-10');
+  check('no balance -> no reminder', r.body.created === 0 && (await countType(OWNA, 'RENT_DUE_REMINDER')) === 1, r);
+
+  // 1st of the month: rent not generated (both hostels have active residents, no Jan rent)
+  pushes.length = 0;
+  await api(OWNA, 'PUT', '/me', { language: 'te' });
+  r = await cron('2027-01-01');
+  check('1st of month: RENT_NOT_GENERATED for hostels without rent', r.body.created === 2 && (await countType(OWNA, 'RENT_NOT_GENERATED')) === 1 && (await countType(OWNB, 'RENT_NOT_GENERATED')) === 1, r);
+  check('push text in Telugu for a Telugu user', pushes.length === 1 && pushes[0].title === 'అద్దె జనరేట్ చేయండి' && pushes[0].body.includes('జనవరి 2027'), pushes);
+  await api(OWNA, 'PUT', '/me', { language: 'en' });
+  r = await cron('2027-01-01');
+  check('1st of month twice: no duplicates', r.body.created === 0, r);
+
+  // Push off: device removed, no more pushes, but in-app notifications still created
+  r = await api(OWNA, 'DELETE', '/push/subscribe', { endpoint: 'https://push.example/ok-a' });
+  check('push unsubscribe', r.status === 200 && r.body.notify_push === false, r);
+  r = await db.query('SELECT (SELECT COUNT(*)::int FROM push_subscriptions WHERE user_id = $1) AS subs, (SELECT notify_push FROM profiles WHERE id = $1) AS on', [OWNA]);
+  check('unsubscribe removes the device and turns push off', r.rows[0].subs === 0 && r.rows[0].on === false, r.rows[0]);
+
+  // List, paging, unread count, read, read all, delete (owner A: approved + 2 reminders)
+  r = await api(OWNA, 'GET', '/notifications/unread-count');
+  check('unread count', r.status === 200 && r.body.count === 3, r.body);
+  r = await api(OWNA, 'GET', '/notifications?limit=2');
+  check('list newest first, paged', r.body.notifications.length === 2 && r.body.has_more === true && r.body.notifications[0].type === 'RENT_NOT_GENERATED' && r.body.notifications[0].params.month === '2027-01', r.body);
+  const firstPage = r.body.notifications;
+  r = await api(OWNA, 'GET', `/notifications?limit=2&before=${firstPage[1].id}`);
+  check('older page with "before"', r.body.notifications.length === 1 && r.body.has_more === false && r.body.notifications[0].type === 'ACCOUNT_APPROVED', r.body);
+  r = await api(OWNA, 'GET', '/notifications?limit=500');
+  check('limit too big -> 400', r.status === 400, r);
+  r = await api(OWNA, 'PATCH', `/notifications/${firstPage[0].id}/read`);
+  r = await api(OWNA, 'GET', '/notifications/unread-count');
+  check('mark one read', r.body.count === 2, r.body);
+  r = await api(OWNA, 'PATCH', '/notifications/read-all');
+  check('mark all read', r.status === 200 && r.body.updated === 2, r.body);
+  r = await api(OWNA, 'GET', '/notifications/unread-count');
+  check('unread count after read all', r.body.count === 0, r.body);
+  r = await api(OWNA, 'DELETE', `/notifications/${firstPage[0].id}`);
+  check('delete own notification', r.status === 200, r);
+  r = await api(OWNA, 'GET', '/notifications');
+  check('deleted notification gone; other users untouched', r.body.notifications.length === 2 && (await countType(ADMIN, 'NEW_OWNER_SIGNUP')) === 1, r.body);
+  r = await api(null, 'GET', '/notifications');
+  check('notifications need login', r.status === 401, r);
 
   // Create owner
   const newOwner = { full_name: 'Owner C', phone: '9000000004', email: 'C@X.com', password: 'secret123', status: 'approved' };
@@ -578,7 +719,7 @@ async function main() {
   check('delete owner again -> 404', r.status === 404, r);
 
   r = await db.query("SELECT COUNT(*)::int n FROM pg_tables WHERE schemaname='public' AND rowsecurity");
-  check('RLS on all 7 tables (incl. payment_receipts)', r.rows[0].n === 7, r.rows[0]);
+  check('RLS on all 9 tables (incl. notifications, push_subscriptions)', r.rows[0].n === 9, r.rows[0]);
   r = await db.query("SELECT has_function_privilege('anon', 'public.add_default_rules(int)', 'EXECUTE') AS can");
   check('anon cannot execute add_default_rules', r.rows[0].can === false, r.rows[0]);
 

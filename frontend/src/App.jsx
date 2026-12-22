@@ -37,6 +37,7 @@ const Payments = lazy(() => import('./pages/Payments.jsx'));
 const Receipt = lazy(() => import('./pages/Receipt.jsx'));
 const Rules = lazy(() => import('./pages/Rules.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 
 // Superadmin pages
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'));
@@ -108,10 +109,11 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* Profile: owner or superadmin */}
+        {/* Profile and notifications: owner or superadmin */}
         <Route element={<RequireAppUser />}>
           <Route element={<Layout />}>
             <Route path="/profile" element={<Profile />} />
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
         </Route>
 

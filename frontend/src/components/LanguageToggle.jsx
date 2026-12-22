@@ -1,5 +1,5 @@
 // "English | తెలుగు" switch. Used on the auth pages (top right), in the sidebar and in the mobile menu.
-// tone = light (on white) | dark (on the indigo sidebar)
+// tone = light (on white: login pages and the sidebar) | dark (on a dark background)
 import { useTranslation } from 'react-i18next';
 import { Languages } from 'lucide-react';
 import { LANGUAGES } from '../i18n';

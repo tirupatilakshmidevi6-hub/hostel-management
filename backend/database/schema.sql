@@ -7,6 +7,8 @@ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 DROP FUNCTION IF EXISTS public.handle_new_user();
 DROP FUNCTION IF EXISTS public.add_default_rules(INT);
 
+DROP TABLE IF EXISTS push_subscriptions CASCADE;
+DROP TABLE IF EXISTS notifications CASCADE;
 DROP TABLE IF EXISTS payment_receipts CASCADE;
 DROP TABLE IF EXISTS payments  CASCADE;
 DROP TABLE IF EXISTS residents CASCADE;
@@ -26,6 +28,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   role VARCHAR(20) NOT NULL DEFAULT 'owner' CHECK (role IN ('superadmin','owner')),
   status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','blocked')),
   language VARCHAR(5) NOT NULL DEFAULT 'en' CHECK (language IN ('en','te')),
+  notify_push BOOLEAN NOT NULL DEFAULT true,   -- push notifications on / off (all devices)
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -39,6 +42,7 @@ CREATE TABLE IF NOT EXISTS hostels (
   phone VARCHAR(15),
   receipt_prefix VARCHAR(10),                  -- e.g. 'SVWP' (set by the backend from the hostel name)
   receipt_counter INT NOT NULL DEFAULT 0,      -- last auto receipt number used (never goes down)
+  rent_due_day INT NOT NULL DEFAULT 5 CONSTRAINT hostels_rent_due_day_check CHECK (rent_due_day BETWEEN 1 AND 28),
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -111,6 +115,33 @@ CREATE TABLE IF NOT EXISTS rules (
   UNIQUE (hostel_id, title)
 );
 
+-- ---------- Notifications ----------
+-- Only the type + values are stored; the app shows the text in the user's language.
+-- params.key (e.g. '2026-12' or '2026-12-05') stops duplicate reminders.
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  hostel_id INT REFERENCES hostels(id) ON DELETE CASCADE,
+  type VARCHAR(40) NOT NULL,
+  params JSONB NOT NULL DEFAULT '{}',
+  link VARCHAR(200),
+  is_read BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, is_read, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_notifications_key ON notifications (user_id, type, (params->>'key'));
+
+-- Browser / phone push subscriptions (one per device)
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions (user_id);
+
 -- Faster lookups by hostel
 CREATE INDEX IF NOT EXISTS idx_residents_hostel ON residents (hostel_id);
 CREATE INDEX IF NOT EXISTS idx_payments_hostel_month ON payments (hostel_id, month);
@@ -163,3 +194,5 @@ ALTER TABLE residents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payments  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payment_receipts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rules     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;

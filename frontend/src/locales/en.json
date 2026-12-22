@@ -485,11 +485,15 @@
     "sections": {
       "account": "Account",
       "hostel": "Hostel",
-      "app": "App"
+      "app": "App",
+      "notifications": "Notifications"
     },
     "receiptPrefix": "Receipt prefix",
     "receiptPrefixHint": "Receipts look like {{example}}",
-    "version": "App version"
+    "version": "App version",
+    "rentDueDay": "Rent due day",
+    "rentDueDayHint": "Day of the month (1 to 28). Rent reminders are sent on this day and 3 days later.",
+    "rentDueDayValue": "Day {{day}} of every month"
   },
   "pwa": {
     "offline": {
@@ -655,6 +659,60 @@
       "actionFailed": "{{action}} failed: {{error}}"
     }
   },
+  "theme": {
+    "title": "Theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellUnread_one": "Notifications, 1 unread",
+    "bellUnread_other": "Notifications, {{count}} unread",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "options": "Notification options",
+    "loadMore": "Load more",
+    "deleted": "Notification deleted",
+    "justNow": "Just now",
+    "empty": {
+      "title": "No notifications",
+      "text": "Rent reminders and updates will show here."
+    },
+    "areas": {
+      "rooms": "Rooms",
+      "residents": "Residents",
+      "payments": "Payments",
+      "receipts": "Receipts"
+    },
+    "types": {
+      "RENT_DUE_REMINDER_one": "1 resident has not paid rent for {{month}} ({{amount}} due)",
+      "RENT_DUE_REMINDER_other": "{{count}} residents have not paid rent for {{month}} ({{amount}} due)",
+      "RENT_NOT_GENERATED": "Rent for {{month}} is not generated yet. Tap to generate it.",
+      "ACCOUNT_APPROVED": "Your account is approved. You can now use Hostel Manager.",
+      "ACCOUNT_BLOCKED": "Your account has been blocked. Please contact the admin.",
+      "CHANGED_BY_ADMIN_add": "The admin added new details in {{area}}",
+      "CHANGED_BY_ADMIN_edit": "The admin changed details in {{area}}",
+      "CHANGED_BY_ADMIN_delete": "The admin deleted details in {{area}}",
+      "NEW_OWNER_SIGNUP": "New owner {{name}} signed up and is waiting for approval",
+      "UNKNOWN": "New notification"
+    },
+    "push": {
+      "title": "Push notifications",
+      "hint": "Get rent reminders on this phone or computer, even when the app is closed.",
+      "cardTitle": "Get rent reminders on your phone",
+      "cardText": "We will tell you when rent is due and how many residents have not paid.",
+      "turnOn": "Turn on",
+      "turnedOn": "Push notifications are on",
+      "turnedOff": "Push notifications are off",
+      "iosHint": "On iPhone, notifications work only in the installed app: tap Share, then \"Add to Home Screen\". Open the app from your Home Screen and turn on notifications in Profile (iOS 16.4 or newer).",
+      "errors": {
+        "DENIED": "Notifications are blocked for this app. Allow them in your browser or phone settings, then try again.",
+        "UNSUPPORTED": "This browser does not support push notifications.",
+        "IOS_INSTALL": "On iPhone, first add the app to your Home Screen (Share, then \"Add to Home Screen\") and open it from there.",
+        "NO_SERVICE_WORKER": "Notifications are not ready yet. Reload the app and try again."
+      }
+    }
+  },
   "errors": {
     "UNKNOWN": "Something went wrong. Please try again.",
     "NETWORK": "Cannot reach the server. Is the backend running?",
@@ -756,6 +814,11 @@
     "CANCEL_REASON_REQUIRED": "Please enter a reason.",
     "CANCEL_REASON_TOO_LONG": "Reason is too long (max 255 letters).",
     "REFERENCE_TOO_LONG": "Reference is too long (max 50 letters).",
-    "INVALID_RECEIPT_PREFIX": "Prefix can have only letters A-Z and numbers 0-9 (max 10, no spaces)."
+    "INVALID_RECEIPT_PREFIX": "Prefix can have only letters A-Z and numbers 0-9 (max 10, no spaces).",
+    "INVALID_RENT_DUE_DAY": "Rent due day must be a day from 1 to 28.",
+    "NOTIFICATION_NOT_FOUND": "Notification not found.",
+    "INVALID_SUBSCRIPTION": "Could not save this device for notifications. Please try again.",
+    "PUSH_NOT_CONFIGURED": "Push notifications are not set up on the server yet.",
+    "INVALID_LIMIT": "Something in the request is not valid."
   }
 }

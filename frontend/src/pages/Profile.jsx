@@ -1,15 +1,18 @@
 // Profile, like phone settings.
 //   Top card: avatar, name, email, role, hostel name
 //   Account: Full name, Phone, Email (read only), Change password
-//   Hostel (owners): Hostel name, Address, City, Hostel phone, Receipt prefix
-//   App: Language, Install app (only when it can be installed), App version
+//   Hostel (owners): Hostel name, Address, City, Hostel phone, Receipt prefix, Rent due day
+//   Notifications: Push notifications on / off (this device)
+//   App: Language, Theme (light / dark, this device), Install app (only when it can be installed), App version
 //   Logout
 // Tapping a row opens a small sheet to change that value. Saving shows a toast.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  BellRing,
   Building2,
+  CalendarClock,
   ChevronRight,
   Download,
   Info,
@@ -19,15 +22,18 @@ import {
   Mail,
   MapPin,
   MapPinned,
+  Moon,
   Phone,
   PhoneCall,
   ReceiptText,
+  Sun,
   UserRound,
 } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import { supabase } from '../api/supabase';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useInstall } from '../context/InstallContext.jsx';
+import { THEMES, useTheme } from '../context/ThemeContext.jsx';
 import { LANGUAGES } from '../i18n';
 import PasswordInput from '../components/PasswordInput.jsx';
 import Alert from '../components/ui/Alert.jsx';
@@ -39,6 +45,14 @@ import Modal from '../components/ui/Modal.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
 import { authErrorMessage, passwordError } from '../utils/auth';
+import {
+  currentSubscription,
+  pushErrorMessage,
+  pushPermission,
+  pushSupport,
+  turnOffPush,
+  turnOnPush,
+} from '../utils/push';
 
 /* global __APP_VERSION__ */
 const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.0';
@@ -49,6 +63,7 @@ export default function Profile() {
   const toast = useToast();
   const { profile, hostel, refreshMe, logout, changeLanguage } = useAuth();
   const install = useInstall();
+  const { theme, setTheme } = useTheme();
   const [sheet, setSheet] = useState(null); // which row is open
   const isOwner = profile?.role === 'owner';
   const ownHostel = isOwner ? hostel : null;
@@ -152,6 +167,19 @@ export default function Profile() {
         save: (v) => saveHostel({ receipt_prefix: v.trim() }),
         toast: t('profile.toast.hostelSaved'),
       },
+      rent_due_day: {
+        title: t('profile.rentDueDay'),
+        hint: t('profile.rentDueDayHint'),
+        value: String(ownHostel.rent_due_day || 5),
+        maxLength: 2,
+        inputMode: 'numeric',
+        validate: (v) => {
+          const day = Number(v.trim());
+          return !/^\d{1,2}$/.test(v.trim()) || day < 1 || day > 28 ? t('errors.INVALID_RENT_DUE_DAY') : '';
+        },
+        save: (v) => saveHostel({ rent_due_day: Number(v.trim()) }),
+        toast: t('profile.toast.hostelSaved'),
+      },
     });
   }
 
@@ -196,11 +224,27 @@ export default function Profile() {
             value={ownHostel.receipt_prefix || '-'}
             onClick={() => setSheet('receipt_prefix')}
           />
+          <SettingsRow
+            icon={CalendarClock}
+            label={t('profile.rentDueDay')}
+            value={t('profile.rentDueDayValue', { day: ownHostel.rent_due_day || 5 })}
+            onClick={() => setSheet('rent_due_day')}
+          />
         </SettingsGroup>
       )}
 
+      <SettingsGroup title={t('profile.sections.notifications')}>
+        <PushRow />
+      </SettingsGroup>
+
       <SettingsGroup title={t('profile.sections.app')}>
         <SettingsRow icon={Languages} label={t('common.language')} value={language.label} onClick={() => setSheet('language')} />
+        <SettingsRow
+          icon={theme === 'dark' ? Moon : Sun}
+          label={t('theme.title')}
+          value={t(`theme.${theme}`)}
+          onClick={() => setSheet('theme')}
+        />
         {install.available && (
           <SettingsRow
             icon={Download}
@@ -244,6 +288,31 @@ export default function Profile() {
           </div>
         </Modal>
       )}
+      {sheet === 'theme' && (
+        <Modal title={t('theme.title')} onClose={() => setSheet(null)} size="sm">
+          <div className="language-options" role="radiogroup" aria-label={t('theme.title')}>
+            {THEMES.map((code) => {
+              const Icon = code === 'dark' ? Moon : Sun;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme === code}
+                  className={`language-option theme-option ${theme === code ? 'active' : ''}`}
+                  onClick={() => {
+                    setTheme(code);
+                    setSheet(null);
+                  }}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  {t(`theme.${code}`)}
+                </button>
+              );
+            })}
+          </div>
+        </Modal>
+      )}
       {sheet === 'iosTip' && (
         <Modal title={t('pwa.install.button')} onClose={() => setSheet(null)} size="sm">
           <p className="ios-tip">{t('pwa.install.iosTip')}</p>
@@ -281,6 +350,90 @@ function SettingsRow({ icon: Icon, label, value, hint, onClick, danger = false, 
     <button type="button" className={`settings-row ${danger ? 'danger' : ''}`} onClick={onClick}>
       {content}
     </button>
+  );
+}
+
+// Push notifications on / off for THIS device.
+// On = the browser allows notifications, this device is subscribed and the account wants push.
+// Turning it on asks for permission (only now, after the tap) and subscribes this device;
+// turning it off removes this device and stops push for the account.
+function PushRow() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { profile, refreshMe } = useAuth();
+  const support = pushSupport();
+  const [on, setOn] = useState(false);
+  const [checking, setChecking] = useState(support === 'ok');
+  const [busy, setBusy] = useState(false);
+  const [permission, setPermission] = useState(pushPermission);
+
+  useEffect(() => {
+    if (support !== 'ok') return undefined;
+    let active = true;
+    currentSubscription().then((subscription) => {
+      if (!active) return;
+      setOn(Boolean(subscription) && pushPermission() === 'granted' && profile.notify_push !== false);
+      setChecking(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [support, profile.notify_push]);
+
+  async function toggle() {
+    setBusy(true);
+    try {
+      if (on) {
+        await turnOffPush();
+        setOn(false);
+        toast.success(t('notifications.push.turnedOff'));
+      } else {
+        const result = await turnOnPush();
+        setPermission(pushPermission());
+        if (result === 'on') {
+          setOn(true);
+          toast.success(t('notifications.push.turnedOn'));
+        } else {
+          toast.error(t('notifications.push.errors.DENIED'));
+        }
+      }
+      refreshMe();
+    } catch (err) {
+      toast.error(pushErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  let hint = t('notifications.push.hint');
+  if (support === 'ios-install') hint = t('notifications.push.iosHint');
+  else if (support === 'unsupported') hint = t('notifications.push.errors.UNSUPPORTED');
+  else if (permission === 'denied' && !on) hint = t('notifications.push.errors.DENIED');
+  const disabled = support !== 'ok' || checking || busy || (permission === 'denied' && !on);
+
+  return (
+    <div className="settings-row">
+      <span className="settings-icon">
+        <BellRing size={18} aria-hidden="true" />
+      </span>
+      <span className="settings-text">
+        <span className="settings-label" id="push-label">
+          {t('notifications.push.title')}
+        </span>
+        <span className="settings-hint">{hint}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        className={`switch ${on ? 'on' : ''}`}
+        aria-checked={on}
+        aria-labelledby="push-label"
+        disabled={disabled}
+        onClick={toggle}
+      >
+        <span className="switch-knob" />
+      </button>
+    </div>
   );
 }
 
