@@ -12,14 +12,12 @@ import Modal from './ui/Modal.jsx';
 import { todayISO } from '../utils/format';
 
 const isPhone = (v) => /^\d{10}$/.test(String(v).trim());
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
 
 function validate(form, t) {
   const errors = {};
   if (!form.name.trim()) errors.name = t('errors.NAME_REQUIRED');
   if (!form.phone.trim()) errors.phone = t('errors.PHONE_REQUIRED');
   else if (!isPhone(form.phone)) errors.phone = t('errors.INVALID_PHONE');
-  if (form.email.trim() && !isEmail(form.email)) errors.email = t('errors.INVALID_EMAIL');
   if (form.emergency_contact.trim() && !isPhone(form.emergency_contact)) {
     errors.emergency_contact = t('errors.INVALID_EMERGENCY_CONTACT');
   }
@@ -35,7 +33,6 @@ function initialForm(resident, defaults) {
     return {
       name: resident.name,
       phone: resident.phone,
-      email: resident.email || '',
       emergency_contact: resident.emergency_contact || '',
       room_id: resident.room_id ? String(resident.room_id) : '',
       join_date: resident.join_date,
@@ -46,7 +43,6 @@ function initialForm(resident, defaults) {
   return {
     name: '',
     phone: '',
-    email: '',
     emergency_contact: '',
     room_id: defaults?.room_id ? String(defaults.room_id) : '',
     join_date: todayISO(),
@@ -135,16 +131,6 @@ export default function ResidentForm({ resident, defaults, onSaved, onClose }) {
                 inputMode="numeric"
                 placeholder={t('common.tenDigits')}
                 aria-invalid={invalid('phone')}
-              />
-            </Field>
-            <Field label={t('common.email')} error={errors.email}>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setField('email', e.target.value)}
-                maxLength={100}
-                placeholder={t('common.optional')}
-                aria-invalid={invalid('email')}
               />
             </Field>
             <Field label={t('residents.form.emergency')} error={errors.emergency_contact}>

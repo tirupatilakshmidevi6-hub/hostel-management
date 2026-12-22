@@ -8,7 +8,6 @@ import {
   DoorOpen,
   IndianRupee,
   LogOut,
-  Mail,
   Pencil,
   Phone,
   PhoneCall,
@@ -131,11 +130,6 @@ export default function ResidentDetail() {
               <a className="phone-link" href={`tel:${resident.phone}`}>
                 <Phone size={14} aria-hidden="true" /> {resident.phone}
               </a>
-              {resident.email && (
-                <a className="phone-link" href={`mailto:${resident.email}`}>
-                  <Mail size={14} aria-hidden="true" /> {resident.email}
-                </a>
-              )}
             </div>
           </div>
         </div>

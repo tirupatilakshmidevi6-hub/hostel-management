@@ -130,9 +130,9 @@ BEGIN
     v_join  := CASE WHEN rec.days_ago IS NULL THEN v_start ELSE v_today - rec.days_ago END;
     v_leave := CASE WHEN rec.left_days_ago IS NULL THEN NULL ELSE v_today - rec.left_days_ago END;
 
-    INSERT INTO residents (hostel_id, name, phone, email, emergency_contact, room_id, join_date,
+    INSERT INTO residents (hostel_id, name, phone, emergency_contact, room_id, join_date,
                            monthly_rent, deposit, status, leave_date)
-    VALUES (v_hostel, rec.name, rec.phone, NULL, NULL, v_room, v_join,
+    VALUES (v_hostel, rec.name, rec.phone, NULL, v_room, v_join,
             v_rent, rec.deposit, rec.status, v_leave)
     RETURNING id INTO v_res;
 

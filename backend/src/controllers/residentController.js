@@ -3,7 +3,6 @@ const pool = require('../config/db');
 const {
   isEmpty,
   isPhone,
-  isEmail,
   isPositiveNumber,
   isNonNegativeNumber,
   isDate,
@@ -37,7 +36,6 @@ function validateResident(body = {}) {
   if (isEmpty(body.name)) errors.push(['NAME_REQUIRED', 'Name is required.']);
   if (isEmpty(body.phone)) errors.push(['PHONE_REQUIRED', 'Phone is required.']);
   else if (!isPhone(body.phone)) errors.push(['INVALID_PHONE', 'Phone must be exactly 10 digits.']);
-  if (!isEmpty(body.email) && !isEmail(body.email)) errors.push(['INVALID_EMAIL', 'Email is not valid.']);
   if (!isEmpty(body.emergency_contact) && !isPhone(body.emergency_contact)) {
     errors.push(['INVALID_EMERGENCY_CONTACT', 'Emergency contact must be exactly 10 digits.']);
   }
@@ -56,7 +54,6 @@ function validateResident(body = {}) {
   return {
     name: String(body.name).trim(),
     phone: String(body.phone).trim(),
-    email: clean(body.email),
     emergency_contact: clean(body.emergency_contact),
     room_id: Number(body.room_id),
     join_date: body.join_date,
@@ -107,7 +104,7 @@ async function getResidents(req, res) {
   }
 
   const result = await pool.query(
-    `SELECT r.id, r.hostel_id, r.name, r.phone, r.email, r.emergency_contact, r.room_id, r.join_date,
+    `SELECT r.id, r.hostel_id, r.name, r.phone, r.emergency_contact, r.room_id, r.join_date,
             r.monthly_rent, r.deposit, r.status, r.leave_date, rm.room_no
        FROM residents r
        LEFT JOIN rooms rm ON rm.id = r.room_id
@@ -122,7 +119,7 @@ async function getResidents(req, res) {
 async function getResidentById(req, res) {
   const id = toId(req.params.id);
   const result = await pool.query(
-    `SELECT r.id, r.hostel_id, r.name, r.phone, r.email, r.emergency_contact, r.room_id, r.join_date,
+    `SELECT r.id, r.hostel_id, r.name, r.phone, r.emergency_contact, r.room_id, r.join_date,
             r.monthly_rent, r.deposit, r.status, r.leave_date, rm.room_no
        FROM residents r
        LEFT JOIN rooms rm ON rm.id = r.room_id
@@ -152,10 +149,10 @@ async function createResident(req, res) {
     await ensureRoomHasSpace(client, r.room_id, req.hostelId);
     const result = await client.query(
       `INSERT INTO residents
-         (hostel_id, name, phone, email, emergency_contact, room_id, join_date, monthly_rent, deposit)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING *`,
-      [req.hostelId, r.name, r.phone, r.email, r.emergency_contact, r.room_id, r.join_date, r.monthly_rent, r.deposit]
+         (hostel_id, name, phone, emergency_contact, room_id, join_date, monthly_rent, deposit)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id`,
+      [req.hostelId, r.name, r.phone, r.emergency_contact, r.room_id, r.join_date, r.monthly_rent, r.deposit]
     );
     await client.query('COMMIT');
     res.status(201).json({ message: 'Resident added.', id: result.rows[0].id });
@@ -202,10 +199,10 @@ async function updateResident(req, res) {
 
     await client.query(
       `UPDATE residents
-          SET name = $1, phone = $2, email = $3, emergency_contact = $4,
-              room_id = $5, join_date = $6, monthly_rent = $7, deposit = $8
-        WHERE id = $9 AND hostel_id = $10`,
-      [r.name, r.phone, r.email, r.emergency_contact, r.room_id, r.join_date, r.monthly_rent, r.deposit, id, req.hostelId]
+          SET name = $1, phone = $2, emergency_contact = $3,
+              room_id = $4, join_date = $5, monthly_rent = $6, deposit = $7
+        WHERE id = $8 AND hostel_id = $9`,
+      [r.name, r.phone, r.emergency_contact, r.room_id, r.join_date, r.monthly_rent, r.deposit, id, req.hostelId]
     );
     await client.query('COMMIT');
     res.json({ message: 'Resident updated.' });

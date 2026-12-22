@@ -52,6 +52,7 @@ The frontend uses Supabase Auth only for login. All data goes through the Expres
   - a new `payment_receipts` table, with Row Level Security on
   - `receipt_prefix` and `receipt_counter` columns on hostels; the prefix defaults to the hostel name's initials, e.g. *Sri Vyuha Womens PG* → `SVWP`
   - one receipt for every payment that already has money paid, numbered by paid date (`SVWP-0001`, `SVWP-0002`, ...)
+- `004_remove_resident_email.sql` – removes the "email" column from residents (residents have no email in the app any more). Resident emails already saved are deleted. Owner login emails are not touched. Safe to run more than once.
 
   Safe to run more than once.
 
@@ -357,7 +358,7 @@ hostel-management/
     database/
       schema.sql              All tables, sign-up trigger, Row Level Security (clean setup)
       seed.sql                add_default_rules() function (no users)
-      migrations/             Changes for existing databases (001_remove_company, 002_add_language, 003_receipts)
+      migrations/             Changes for existing databases (001_remove_company, 002_add_language, 003_receipts, 004_remove_resident_email)
       demo/                   demo_data.sql / clear_demo_data.sql (optional test data)
     src/
       app.js                  Express app, route protection; exported for Vercel, listens only locally

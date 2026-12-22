@@ -58,7 +58,6 @@ CREATE TABLE IF NOT EXISTS residents (
   hostel_id INT NOT NULL REFERENCES hostels(id) ON DELETE CASCADE,
   name VARCHAR(100) NOT NULL,
   phone VARCHAR(15) NOT NULL,
-  email VARCHAR(100),
   emergency_contact VARCHAR(15),
   room_id INT,
   join_date DATE NOT NULL,
